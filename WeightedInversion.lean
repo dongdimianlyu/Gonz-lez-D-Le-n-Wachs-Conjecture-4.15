@@ -71,3 +71,59 @@ theorem below_one_top {n} (G : Graph n) (q : WPartition n) (hq : q ∈ elements 
   simp [below,hf,element_cover G q hq]
 
 end GDW
+
+namespace GDW
+/-- Past the rank, fuel cannot affect any lower-interval calculation. -/
+theorem mobius_stable {n} (G : Graph n) (p : WPartition n) (hp : p ∈ elements G)
+    (k l : Nat) (hk : n ≤ k + p.length) (hl : n ≤ l + p.length) :
+    mobius (elements G) k p = mobius (elements G) l p := by
+  induction k generalizing p l with
+  | zero =>
+    have he : p.length = n := by have := element_mass G p hp; omega
+    cases l <;> simp [mobius,he]
+  | succ k ih =>
+    cases l with
+    | zero =>
+      have he : p.length = n := by have := element_mass G p hp; omega
+      simp [mobius,he]
+    | succ l =>
+      by_cases he : p.length = n
+      · simp [mobius,he]
+      · simp only [mobius,beq_iff_eq,he,ite_false]
+        apply congrArg Neg.neg
+        apply congrArg List.sum
+        apply List.map_congr_left
+        intro q hq
+        obtain ⟨hq,ht⟩ := List.mem_filter.mp hq
+        simp only [Bool.and_eq_true,decide_eq_true_eq] at ht
+        exact ih q hq l (by omega) (by omega)
+
+/-- The coefficient window is the convolution with [length q] at a
+one-block top, before factoring the lower intervals over blocks. -/
+theorem one_top_recurrence {n} (G : Graph n) (hn : 1 < n) (w : Nat) :
+    mobius (elements G) n [(List.finRange n,w)] =
+      -(((elements G).filter fun q => 1 < q.length &&
+          (q.map Prod.snd).sum ≤ w && w < (q.map Prod.snd).sum + q.length).map
+        (mobius (elements G) n)).sum := by
+  cases n with
+  | zero => omega
+  | succ n =>
+    rw [mobius]
+    have hn' : 1 ≠ n+1 := by omega
+    simp only [List.length_cons,List.length_nil,Nat.zero_add,beq_iff_eq,hn',ite_false]
+    have hf : ((elements G).filter fun q => 1 < q.length && below q [(List.finRange (n+1),w)]) =
+        ((elements G).filter fun q => 1 < q.length &&
+          (q.map Prod.snd).sum ≤ w && w < (q.map Prod.snd).sum + q.length) := by
+      apply List.filter_congr
+      intro q hq
+      have ht := below_one_top G q hq w
+      grind
+    rw [hf]
+    apply congrArg Neg.neg
+    apply congrArg List.sum
+    apply List.map_congr_left
+    intro q hq
+    obtain ⟨hq,ht⟩ := List.mem_filter.mp hq
+    simp only [Bool.and_eq_true,decide_eq_true_eq] at ht
+    exact mobius_stable G q hq n (n+1) (by omega) (by omega)
+end GDW
