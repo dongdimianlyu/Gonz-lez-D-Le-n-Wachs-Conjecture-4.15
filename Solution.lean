@@ -74,3 +74,29 @@ public theorem of_forest_interpretation {n} (G : Graph n)
     rw [ha,ha]
     exact Int.ofNat_le.mpr hx
 end GDW
+
+namespace GDW
+open LabelOrders
+/-- The outstanding two graph enumerations suffice for the exact Challenge.
+This declaration is a reduction only. -/
+public theorem from_both_enumerations
+    (hm : ∀ n (G : Graph n) l, l ∈ labelings n → ∀ j,
+      (-1 : Int)^(n - (components G).length) * muCoeff G j =
+        (forestCount (weakForests G) l j : Int))
+    (hh : ∀ n (G : Graph n) l, l ∈ labelings n → ∀ j,
+      hCoeff G j = (forestCount (bForests G) l j : Int)) :
+    Conjecture415 := by
+  intro n G
+  apply of_forest_interpretation G ((extraForests G).map parentEdge)
+  · intro e he
+    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp he
+    exact extra_size G p hp
+  · intro e he v _
+    obtain ⟨p,_,rfl⟩ := List.mem_map.mp he
+    exact parent_bound p v
+  · intro l hl j
+    unfold difference
+    rw [hm n G l hl j,hh n G l hl j,forestCount_split,List.countP_map]
+    change _ = (forestCount (extraForests G) l j : Int)
+    omega
+end GDW

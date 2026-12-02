@@ -1,4 +1,4 @@
-import Definitions
+import GraphForests
 open GDW
 
 def testGraph (n mask : Nat) : Graph n where
@@ -11,4 +11,13 @@ def main : IO Unit := do
     for mask in List.range (2^(n*(n-1)/2)) do
       let g := testGraph n mask
       let row := (List.range (n+2)).map (difference g)
+      let ws := weakForests g
+      let bs := bForests g
+      let d := n - (components g).length
+      let order := List.finRange n
+      for j in List.range (n+2) do
+        unless (-1 : Int)^d * muCoeff g j == (forestCount ws order j : Int) do
+          throw (IO.userError s!"weak mismatch n={n} mask={mask} j={j}")
+        unless hCoeff g j == (forestCount bs order j : Int) do
+          throw (IO.userError s!"ordinary mismatch n={n} mask={mask} j={j}")
       IO.println s!"{n} {mask} {row}"

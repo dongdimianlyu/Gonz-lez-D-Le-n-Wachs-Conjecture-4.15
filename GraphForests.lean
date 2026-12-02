@@ -83,3 +83,27 @@ theorem allExtra_unimodal {n} (G : Graph n) :
   simp only [rows,List.map_map,Function.comp_def] at ht
   exact ht
 end GDW
+
+namespace GDW
+open LabelOrders
+def labelings (n : Nat) := orders (List.finRange n) (fun _ => true) n
+
+theorem labelings_positive (n : Nat) : 0 < (labelings n).length := by
+  have h : List.finRange n ∈ labelings n := (mem_orders ..).mpr
+    ⟨List.length_finRange,List.nodup_finRange n,fun _ hx => ⟨hx,rfl⟩⟩
+  exact List.length_pos_of_mem h
+
+theorem extra_count_by_order {n} (G : Graph n) (j : Nat) :
+    allExtra G j = ((labelings n).map fun l => forestCount (extraForests G) l j).sum := by
+  have h : (List.finRange n).filter (fun _ => true) = List.finRange n :=
+    List.filter_eq_self.mpr (by simp)
+  simp only [allExtra,row,h,List.length_finRange,coeff]
+  rw [incidence_sum]
+  apply congrArg List.sum
+  apply List.map_congr_left
+  intro l _
+  apply List.countP_congr
+  intro p _
+  simp
+  omega
+end GDW
