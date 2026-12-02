@@ -39,3 +39,35 @@ theorem identify_mobius {n} (G : Graph n) (candidate : WPartition n → Int)
       omega
 
 end GDW
+
+namespace GDW
+private theorem underlying_decoration {n} (p : List (List (Fin n))) (q : WPartition n)
+    (hq : q ∈ p.foldr (fun b tails => (List.range b.length).flatMap fun w =>
+       tails.map ((b,w) :: ·)) [[]]) : q.map Prod.fst = p := by
+  induction p generalizing q with
+  | nil => simp at hq; subst q; rfl
+  | cons b p ih =>
+    simp only [List.foldr_cons,List.mem_flatMap,List.mem_map] at hq
+    obtain ⟨_,_,rest,hr,rfl⟩ := hq
+    simp [ih _ hr]
+
+theorem element_cover {n} (G : Graph n) (q : WPartition n) (hq : q ∈ elements G) :
+    (q.map (fun x => x.1.length)).sum = n := by
+  obtain ⟨p, hp, h⟩ := List.mem_flatMap.mp hq
+  have hlen := partition_mass (List.mem_filter.mp hp).1
+  rw [← underlying_decoration p q h,List.map_map,List.length_finRange] at hlen
+  exact hlen
+
+/-- Comparability with a one-block top has the [number of blocks] weight
+interval in the connected-partition recurrence. -/
+theorem below_one_top {n} (G : Graph n) (q : WPartition n) (hq : q ∈ elements G)
+    (w : Nat) :
+    below q [(List.finRange n,w)] = true ↔
+    (q.map Prod.snd).sum ≤ w ∧ w < (q.map Prod.snd).sum + q.length := by
+  have hf : (q.filter fun x => x.1.all (List.finRange n).contains) = q := by
+    apply List.filter_eq_self.mpr
+    intro x _
+    simp [List.all_eq_true]
+  simp [below,hf,element_cover G q hq]
+
+end GDW
