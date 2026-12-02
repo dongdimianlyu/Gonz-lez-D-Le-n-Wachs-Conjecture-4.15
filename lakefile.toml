@@ -1,0 +1,7 @@
+name = "weightedBond"
+version = "0.1.0"
+defaultTargets = ["GDW"]
+
+[[lean_lib]]
+name = "GDW"
+roots = ["DescentCoefficients", "Definitions", "Toggle", "Solution", "Challenge"]

@@ -1,0 +1,46 @@
+version: v0.4
+project:
+  name: Unimodality for weighted bond polynomials minus graph associahedron h-polynomials
+  description: >-
+    Work in progress on Conjecture 4.15. The development encodes both coefficient
+    sequences and proves auxiliary coefficient induction and signed cancellation lemmas.
+  authors: [Jiaren Lyu]
+  responsible_maintainers: [Jiaren Lyu]
+  license: MIT
+classification:
+  arxiv: [math.CO]
+  msc2020: [05C31, 06A07]
+sources:
+  - type: paper
+    title: Weighted bond posets and a new chromatic symmetric function
+    authors: ["Rafael S. González D’León", Michelle L. Wachs]
+    id: https://arxiv.org/abs/2608.08692v2
+    location: Sections 2–4, Conjecture 4.15
+    relationship: adapts
+  - type: paper
+    title: Tree Descent Polynomials
+    authors: [Amy Grady, Svetlana Poznanović]
+    id: https://arxiv.org/abs/1908.11760
+    location: Section 2
+    relationship: adapts
+  - type: paper
+    title: Faces of generalized permutohedra
+    authors: [Alexander Postnikov, Victor Reiner, Lauren Williams]
+    id: https://arxiv.org/abs/math/0609184
+    location: Section 8
+    relationship: background
+automation:
+  methods:
+    - method: agent
+      framework: Astra
+      tool_setup: Developed the manuscript's marked-root involution and algebraic check from the supplied dossier and performed computational checks.
+    - method: agent
+      framework: Codex
+      tool_setup: Developed the Lean coefficient lemmas, encoded the graph invariants, proved signed branch cancellation, and prepared the project and checks.
+  notes: The dossier proposed the weak trees and label averaging. Related tree-descent models were announced by Nicolás Ávila. Priority remains unverified.
+status:
+  scope: The statement covers all n, labeled finite simple graphs, and zero differences.
+  known_gaps: The full theorem is pending, including both forest enumerator identifications and their labeling recurrences.
+review:
+  status: self-assessed
+  notes: Finite computational checks and Lean compilation of auxiliary lemmas. Independent kernel verification of the full target is outstanding.

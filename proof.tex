@@ -1,0 +1,195 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.94in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\des}{\operatorname{des}}
+\newcommand{\W}{\mathcal W}
+\newcommand{\B}{\mathcal B}
+\newtheorem*{theorem}{Theorem}
+\newtheorem*{lemma}{Lemma}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.48em}
+\begin{document}
+\begin{center}
+{\Large\bfseries Unimodality of the weighted bond polynomial\\[3pt]
+minus the graph associahedron \(h\)-polynomial}\\[8pt]
+{A proof of Gonz\'alez D'Le\'on--Wachs, Conjecture 4.15}
+\end{center}
+
+\begin{theorem}
+For a finite simple graph \(G\) on \(n\) vertices with \(k\) components, put
+\(d=n-k\) and \(D_G(t)=(-1)^d\mu_G(t)-h_{\mathcal P_G}(t)\).
+Its coefficients are nonnegative, symmetric about \(d/2\), and unimodal.
+\end{theorem}
+
+\section*{1. A descent formula for the weighted bond polynomial}
+Give \(V(G)\) any total order. For a connected nonempty vertex set \(S\),
+define \(\W(S)\) recursively. Choose a root \(r\in S\), partition
+\(S\setminus\{r\}\) into connected blocks each containing a graph neighbor
+of \(r\), and attach the root of one tree from \(\W(C)\) for each block \(C\)
+as a child of \(r\). The empty partition gives the singleton tree. The
+children are unordered. A tree edge may join vertices at distance greater
+than one in \(G\). Write \(W(S)=\sum_{T\in\W(S)}t^{\des(T)}\), with a descent
+at each edge whose parent exceeds its child.
+
+\begin{lemma} For every connected \(S\) and every choice of order,
+\(W(S)=(-1)^{|S|-1}\mu_{G[S]}(t)\). \end{lemma}
+
+\begin{proof}
+Let \(\Pi(S)\) denote the partitions of \(S\) into connected blocks and
+\([m]_t=1+\cdots+t^{m-1}\). By \cite[Theorem 3.1, (3.1)]{gdw},
+the sign-adjusted polynomials \(M(B)=(-1)^{|B|-1}\mu_{G[B]}(t)\)
+satisfy, for connected \(S\) of size at least two,
+\begin{equation}
+  \sum_{\pi\in\Pi(S)}(-1)^{|\pi|}[|\pi|]_t\prod_{B\in\pi}M(B)=0 .
+  \label{eq:rec}
+\end{equation}
+Indeed \(\sum_{B\in\pi}(|B|-1)=|S|-|\pi|\). The one-block term is
+\(-M(S)\), so the recurrence and the singleton value 1 determine \(M\).
+
+To prove \eqref{eq:rec} for \(W\), decorate each block with a tree in
+\(\W(B)\), forming a forest \(F\) with \(m=|\pi|\) roots. Mark one root \(r\).
+Give \((F,r)\) the signed weight
+\[
+ (-1)^m t^{\,\des(F)+\#\{c:\ c\text{ is a root of }F,\ c<r\}}.
+\]
+Summing over the possible marks supplies exactly the factor \([m]_t\).
+
+Let \(u\) be the least neighbor of \(r\) in \(G[S]\). Such a neighbor
+exists by connectedness. Remove \(r\) from the forest, leaving its former
+child trees and all the other component trees. Let \(Q\) be the unique
+remaining tree containing \(u\), and let \(c\) be its root. If \(Q\) was
+attached to \(r\), detach it. If it was external, attach \(c\) to \(r\).
+Keep the mark \(r\). Both configurations are admissible because \(Q\) contains the
+neighbor \(u\), and every other branch at \(r\) keeps its own neighbor.
+Deleting \(r\) again yields the same collection, so this move is an involution.
+It changes \(m\) by one. When \(Q\) is attached, the edge contributes
+\(\mathbf1_{c<r}\) to \(\des(F)\). When detached, its root contributes
+the same amount to the marked-root statistic. Thus all terms cancel
+coefficient by coefficient. The singleton initial values agree.
+\end{proof}
+
+\newpage
+\section*{2. The difference and its common center of symmetry}
+For connected \(S\), let \(\B(S)\) be the graphical building-set trees.
+By \cite[Proposition 8.5]{prw}, their recursion prescribes precisely the
+connected components of \(G[S\setminus\{r\}]\) as the child blocks. Each such
+component contains a neighbor of \(r\), since \(G[S]\) is connected.
+Induction gives \(\B(S)\subseteq\W(S)\). By \cite[Corollary 8.4]{prw},
+\[
+ h_{\mathcal P_{G[S]}}(t)=\sum_{T\in\B(S)}t^{\des(T)}.
+\]
+To match the descent convention, apply that corollary with the reverse
+vertex order. In the tree poset of \cite{prw} the root is maximal and
+the child is the lower endpoint of a cover. Reversing labels preserves the
+graph associahedron up to permuting its coordinates.
+
+For arbitrary \(G\), let \(\W_G\) and \(\B_G\) consist of the forests
+obtained by choosing one tree of the indicated kind on every connected
+component. Both invariants multiply over components. For \(\mu_G\) this
+is \cite[Proposition 2.2]{gdw}. For \(h_{\mathcal P_G}\) the polytope is
+a Cartesian product, so the face polynomial in \(t-1\) factors.
+The lemma and the inclusion give, for \emph{every} bijective labeling
+\(\lambda:V(G)\to[n]\),
+\begin{equation}
+  D_G(t)=\sum_{F\in\W_G\setminus\B_G}t^{\des_\lambda(F)}.
+  \label{eq:difference}
+\end{equation}
+These are fixed forests on the original vertex set. Their membership
+conditions involve only adjacency and connectedness. Thus we may average
+\eqref{eq:difference} over labelings of those very same vertices, obtaining
+\begin{equation}
+  D_G(t)=\frac1{n!}\sum_{F\in\W_G\setminus\B_G} A_F(t),
+  \qquad A_F(t)=\sum_{\lambda:V(G)\overset{\sim}{\longrightarrow}[n]}
+                   t^{\des_\lambda(F)} .
+  \label{eq:average}
+\end{equation}
+Grady and Poznanovi\'c \cite[Lemma 2.2 and Theorem 2.3]{gp} prove that
+\(A_F\) is symmetric and unimodal. Fixing any plane embedding identifies
+their \(n!\) labelings with the bijections here. Complementing each label
+interchanges the two descent conventions. Since every forest in
+\eqref{eq:average} has \(d=n-k\) edges, this same complementation pairs
+the coefficients at \(j\) and \(d-j\). All summands therefore have
+nonnegative coefficients increasing weakly to the same middle. Their
+average has these properties as well. An empty difference family gives
+the zero polynomial, including for the empty graph. This proves the theorem.
+
+\subsection*{Exact computational checks}
+The accompanying \texttt{verify\_definitions.py} enumerates weighted
+connected partitions and inverts their order relation, counts faces by
+compatible tubings, and independently enumerates the rooted trees by parent
+functions. Both tree enumerators and the asserted inequalities agree on all
+1,100 labeled graphs on zero through five vertices and all 156 unlabeled
+graphs on six vertices. For instance,
+\(D_{C_4}(t)=2+6t+6t^2+2t^3\). The existing recurrence checker also passed
+on all 996 connected unlabeled graphs through seven vertices with three
+shuffled label orders per graph.
+
+\newpage
+\section*{3. An algebraic verification of the averaged identity}
+Here is a second derivation of the identity needed in \eqref{eq:average}.
+It works directly with random vertex orders. Give every vertex \(v\)
+an independent uniform label \(L_v\) in \([0,1]\). Ties have probability zero.
+For every nonempty connected \(S\), put
+\[
+ a_S(x)=\sum_{T\in\W(S)}
+ \mathbb E\!\left[t^{\des(T)}\big(1+(t-1)
+     \mathbf1_{L_{\operatorname{root}(T)}<x}\big)\right].
+\]
+Thus \(a_S(0)\) is the averaged tree polynomial and \(a_S(1)=t a_S(0)\).
+Work in the commutative algebra
+\(\mathbb R[t][z_v:v\in V]/(z_v^2:v\in V)\), and put
+\(A(x)=\sum_S a_S(x) z^S\), where \(z^S=\prod_{v\in S}z_v\).
+For a vertex \(r\), let \(A_r(x)\) retain the terms of \(A(x)\) whose
+support meets the graph neighborhood \(N(r)\).
+
+Differentiating the root-label integral fixes that label at \(x\) and
+gives a factor \(t-1\). Given root \(r\) and label \(x\), each child
+block \(C\) contributes \(a_C(x)\), including the descent on the attaching
+edge. Labels on disjoint blocks are independent. Consequently
+\[
+ A'(x)=(t-1)\sum_{r\in V}z_r\exp(A_r(x)).
+\]
+Indeed the square-zero variables discard overlapping blocks and uses of
+\(r\) inside a child block. The factorials in the exponential count each
+unordered partition once. The derivatives can be taken coefficientwise,
+since conditioning on the root label gives piecewise-order volumes that
+are polynomials in \(x\) (equivalently, the child-block recursion gives
+polynomials by induction). It follows that
+\[
+ \frac{d}{dx}\exp(-A(x))
+  =-(t-1)\sum_{r\in V}z_r\exp\big(-(A(x)-A_r(x))\big).
+\]
+Every monomial in the \(r\)-summand contains \(r\) and avoids all its
+neighbors. Hence for connected \(|S|>1\) the coefficient of \(z^S\)
+is zero. Evaluating the antiderivative at 1 and 0 gives
+\[
+ 0=[z^S]\big(\exp(-t A(0))-\exp(-A(0))\big)
+ =\sum_{\pi\in\Pi(S)}(-1)^{|\pi|}(t^{|\pi|}-1)
+                           \prod_{B\in\pi}a_B(0).
+\]
+Canceling the polynomial factor \(t-1\) yields \eqref{eq:rec} for \(a_S(0)\).
+Its singleton value is 1. This independently identifies the averaged weak
+tree polynomial with \(M(S)\). Relative orders on distinct components
+are independent, so the conclusion also gives the componentwise forest
+average used in \eqref{eq:average}.
+
+\small
+\textbf{Attribution.} The supplied dossier proposed the graph-tree family
+and the averaging argument. Nicol\'as \'Avila had announced tree-descent
+models in \href{https://sites.google.com/view/minisimposioacc2023/inicio}{2023}
+and \href{https://fermat.math.luc.edu/taco_seminar/old/spring2026/index.html}{2026}.
+The proofs above derive the identity directly. Priority for the general
+unimodality result remains unverified.
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{gdw} R. S. Gonz\'alez D'Le\'on and M. L. Wachs,
+\emph{Weighted bond posets and a new chromatic symmetric function},
+\href{https://arxiv.org/html/2608.08692v2}{arXiv:2608.08692v2}.
+\bibitem{prw} A. Postnikov, V. Reiner and L. Williams,
+\emph{Faces of generalized permutohedra}, Doc. Math. 13 (2008), 207--273.
+\href{https://arxiv.org/abs/math/0609184}{arXiv:math/0609184}.
+\bibitem{gp} A. Grady and S. Poznanovi\'c,
+\emph{Tree descent polynomials: unimodality and central limit theorem},
+Ann. Comb. 24 (2020), 109--117. \href{https://arxiv.org/abs/1908.11760}{arXiv:1908.11760}.
+\end{thebibliography}
+\end{document}
