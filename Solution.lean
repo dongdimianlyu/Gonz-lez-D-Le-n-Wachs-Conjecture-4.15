@@ -5,6 +5,7 @@ public import WeightedInversion
 public import LabelOrders
 public import Averaging
 public import GraphForests
+public import FaceSum
 public import Toggle
 public import MarkedForest
 /-! The unconditional GDW.conjecture415 proof is pending. -/
