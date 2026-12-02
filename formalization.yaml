@@ -3,7 +3,8 @@ project:
   name: Unimodality for weighted bond polynomials minus graph associahedron h-polynomials
   description: >-
     Work in progress on Conjecture 4.15. The development encodes both coefficient
-    sequences and proves auxiliary coefficient induction and signed cancellation lemmas.
+    sequences and proves symmetric unimodality for the all-labelings extra-forest sum,
+    the ambient support bound, and auxiliary inversion and face-sum lemmas.
   authors: [Jiaren Lyu]
   responsible_maintainers: [Jiaren Lyu]
   license: MIT
@@ -36,11 +37,11 @@ automation:
       tool_setup: Developed the manuscript's marked-root involution and algebraic check from the supplied dossier and performed computational checks.
     - method: agent
       framework: Codex
-      tool_setup: Developed the Lean coefficient lemmas, encoded the graph invariants, proved signed branch cancellation, and prepared the project and checks.
+      tool_setup: Developed the Lean coefficient lemmas, encoded the graph invariants, proved signed branch cancellation, derived both deletion recurrences and double counting, formalized the concrete graph forests, and prepared the project and checks.
   notes: The dossier proposed the weak trees and label averaging. Related tree-descent models were announced by Nicolás Ávila. Priority remains unverified.
 status:
   scope: The statement covers all n, labeled finite simple graphs, and zero differences.
-  known_gaps: The full theorem is pending, including both forest enumerator identifications and their labeling recurrences.
+  known_gaps: The full theorem is pending, including both forest enumerator identifications.
 review:
   status: self-assessed
   notes: Finite computational checks and Lean compilation of auxiliary lemmas. Independent kernel verification of the full target is outstanding.
