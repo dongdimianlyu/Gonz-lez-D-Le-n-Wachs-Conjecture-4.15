@@ -19,3 +19,9 @@ python3 verify_definitions.py
 ```
 
 The first command builds the auxiliary development and statement. Comparator must additionally find and verify the proof of GDW.conjecture415 in Solution.lean. The Challenge contains the usual statement hole. The workflow dispatches the pinned Palomar verifier on the selected public commit with comparator.json. Registration requires passing that check on a completed version.
+
+## Verification record
+
+The pinned Lean build checked the empty graph at every coefficient index. An export restricted to GDW.MarkedState.toggle_twice, GDW.MarkedState.toggle_ne, GDW.MarkedState.toggle_preserves_exponent, GDW.cancel_incident, GDW.vertex_deletion_step and GDW.of_labeling_sum passed the bundled NanoDa, lean4lean, con-ron, con-leche and Lean kernels. The reported axioms were Quot.sound and propext. This was a local export replay on macOS with Lake's Linux sandbox disabled. Comparing the main target failed at Solution export because GDW.conjecture415 is absent. The protected Linux preflight remains pending.
+
+Lean and Python independently agreed on the difference coefficients of all 76 labeled graphs of orders zero through four. The Python checker separately passed all 1,100 labeled graphs through order five and all 156 six-vertex isomorphism classes.
