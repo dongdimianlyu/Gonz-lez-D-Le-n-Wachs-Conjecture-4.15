@@ -1,6 +1,7 @@
 module
 public import Definitions
 public import Support
+public import WeightedInversion
 public import LabelOrders
 public import Averaging
 public import Toggle
