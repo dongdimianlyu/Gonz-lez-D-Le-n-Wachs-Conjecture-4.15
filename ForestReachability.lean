@@ -651,3 +651,49 @@ theorem stabilized_of_eventually_fixed {n} (p : Parents n)
   omega
 
 end GDW
+
+namespace GDW
+/-- Reaching a target only uses parent pointers before the walk first
+visits the target. This permits changing the parent of an attached root. -/
+theorem reaches_agree_until {α : Type} (p q : α → α) (u v : α)
+    (h : Reaches p u v)
+    (hagree : ∀ x, Reaches p x v → Reaches p u x → x ≠ u → q x = p x) :
+    Reaches q u v := by
+  obtain ⟨k,hk⟩ := h
+  induction k generalizing v with
+  | zero =>
+    change v = u at hk
+    subst v
+    exact reaches_refl q u
+  | succ k ih =>
+    by_cases hv : v = u
+    · subst v
+      exact reaches_refl q u
+    have hpq := hagree v (reaches_refl p v) ⟨k+1,hk⟩ hv
+    rw [repeat_add] at hk
+    obtain ⟨i,hi⟩ := ih (p v) (fun x h₁ h₂ hn => hagree x
+      (reaches_trans p h₁ ⟨1,rfl⟩) h₂ hn) hk
+    refine ⟨i+1,?_⟩
+    rw [repeat_add]
+    change Nat.repeat q i (q v) = u
+    rwa [hpq]
+
+theorem reaches_of_root_update {α : Type} (p q : α → α) (r v : α)
+    (hagree : ∀ x, x ≠ r → q x = p x)
+    (hr : Reaches p r v) : Reaches q r v :=
+  reaches_agree_until p q r v hr (fun x _ _ hn => hagree x hn)
+
+/-- Attaching a previously fixed root preserves every internal ancestor
+relation in the subtree. The new edge is used only past the old root. -/
+theorem internal_reaches_of_root_update {α : Type} (p q : α → α) (r u v : α)
+    (hagree : ∀ x, x ≠ r → q x = p x) (hfixed : p r = r)
+    (h : Reaches p u v) : Reaches q u v := by
+  apply reaches_agree_until p q u v h
+  intro x _ hux hne
+  apply hagree x
+  intro he
+  subst x
+  obtain ⟨i,hi⟩ := hux
+  rw [repeat_fixed _ _ hfixed] at hi
+  exact hne hi
+end GDW
