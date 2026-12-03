@@ -8,6 +8,7 @@ public import Averaging
 public import GraphForests
 public import ForestReachability
 public import RootAttachment
+public import MarkedIntervals
 public import FaceSum
 public import TubingStructure
 public import TubingPlan

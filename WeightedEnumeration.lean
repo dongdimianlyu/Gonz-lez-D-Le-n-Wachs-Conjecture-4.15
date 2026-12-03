@@ -73,7 +73,7 @@ namespace GDW
 def lowerBlocks {n} (q : WPartition n) (b : List (Fin n)) :=
   q.filter fun (a,_) => a.all b.contains
 
-private theorem weighted_block_sublist {n} (G : Graph n) {q : WPartition n}
+theorem weighted_block_sublist {n} (G : Graph n) {q : WPartition n}
     (hq : q ∈ elements G) (a : List (Fin n) × Nat) (ha : a ∈ q) :
     a.1.Sublist (List.finRange n) ∧ a.1 ≠ [] := by
   have h : a.1 ∈ q.map Prod.fst := List.mem_map.mpr ⟨a,ha,rfl⟩
@@ -140,11 +140,11 @@ theorem below_iff_local_cover {n} (G : Graph n) (q p : WPartition n)
 end GDW
 
 namespace GDW
-private theorem weighted_flatten_perm {n} (G : Graph n) (p : WPartition n) (hp : p ∈ elements G) :
+theorem weighted_flatten_perm {n} (G : Graph n) (p : WPartition n) (hp : p ∈ elements G) :
     (p.map Prod.fst).flatten.Perm (List.finRange n) :=
   partition_flatten_perm (List.mem_filter.mp ((mem_elements_iff G p).mp hp).1).1
 
-private theorem only_block_of_vertex {α β : Type} (p : List (List α × β))
+theorem only_block_of_vertex {α β : Type} (p : List (List α × β))
     (h : (p.map Prod.fst).flatten.Nodup) {a b : List α × β} (ha : a ∈ p) (hb : b ∈ p)
     (x : α) (hxa : x ∈ a.1) (hxb : x ∈ b.1) : a = b := by
   induction p with
