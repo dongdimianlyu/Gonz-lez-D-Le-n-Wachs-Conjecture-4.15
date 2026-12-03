@@ -61,3 +61,39 @@ theorem partition_disjoint {α : Type} {s : List α} (hs : s.Nodup)
   exact h.2.imp fun h x hx hy => h x hx x hy rfl
 
 end GDW
+
+namespace GDW
+private theorem modify_block_sublist {α : Type} (a : α) (p : List (List α))
+    (i : Nat) (s : List α) (h : ∀ b ∈ p, b.Sublist s) :
+    ∀ b ∈ p.modify i (a :: ·), b.Sublist (a::s) := by
+  induction p generalizing i with
+  | nil => cases i <;> simp [List.modify,List.modifyTailIdx,List.modifyTailIdx.go]
+  | cons c p ih =>
+    cases i with
+    | zero =>
+      change ∀ b ∈ (a::c)::p, b.Sublist (a::s)
+      exact List.forall_mem_cons.mpr ⟨(h c (by simp)).cons_cons a,
+        fun b hb => (h b (List.mem_cons_of_mem _ hb)).cons a⟩
+    | succ i =>
+      change ∀ b ∈ c::(p.modify i (a :: ·)), b.Sublist (a::s)
+      exact List.forall_mem_cons.mpr ⟨(h c (by simp)).cons a,
+        ih i (fun b hb => h b (List.mem_cons_of_mem _ hb))⟩
+
+theorem partition_block_sublist {α : Type} {s : List α} {p : List (List α)}
+    (hp : p ∈ partitions s) : ∀ b ∈ p, b.Sublist s := by
+  induction s generalizing p with
+  | nil => simp [partitions] at hp; subst p; simp
+  | cons a s ih =>
+    simp only [partitions,List.mem_flatMap,List.mem_cons,List.mem_map,List.mem_range] at hp
+    obtain ⟨q,hq,h | ⟨i,_,h⟩⟩ := hp
+    · subst p
+      exact List.forall_mem_cons.mpr ⟨(List.nil_sublist s).cons_cons a,
+        fun b hb => (ih hq b hb).cons a⟩
+    · subst p
+      exact modify_block_sublist a q i s (ih hq)
+
+theorem partition_covers {α : Type} {s : List α} {p : List (List α)}
+    (hp : p ∈ partitions s) (x : α) (hx : x ∈ s) : ∃ b ∈ p, x ∈ b :=
+  List.mem_flatten.mp ((partition_flatten_perm hp).mem_iff.mpr hx)
+
+end GDW

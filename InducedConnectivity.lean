@@ -279,3 +279,57 @@ theorem components_unique {n} (G : Graph n) {c b : List (Fin n)} (x : Fin n)
       fun h => components_absorb G hc h₂.1 h₂.2 x hx hy h⟩
 
 end GDW
+
+namespace GDW
+/-- A root and any collection of connected branches touching it form a
+connected set. The branches only need to cover the remaining vertices. -/
+theorem connected_of_branches {n} (G : Graph n) (S : List (Fin n))
+    (r : Fin n) (hr : r ∈ S) (branches : List (List (Fin n)))
+    (hs : S.Nodup)
+    (hcover : ∀ v ∈ S, v = r ∨ ∃ b ∈ branches, v ∈ b)
+    (hbranch : ∀ b ∈ branches, connected G b = true ∧ b ⊆ S ∧
+      ∃ x ∈ b, G.edge r x = true) : connected G S = true := by
+  apply (connected_cut G S).mpr
+  refine ⟨List.ne_nil_of_mem hr,?_⟩
+  intro c hc hn hl
+  apply Classical.byContradiction
+  intro hno
+  have hsame (u v : Fin n) (hu : u ∈ S) (hv : v ∈ S)
+      (he : G.edge u v = true) : c.contains u = c.contains v := by
+    cases huc : c.contains u <;> cases hvc : c.contains v
+    · rfl
+    · exfalso
+      exact hno ⟨v,List.contains_iff_mem.mp hvc,u,hu,
+        fun hh => Bool.noConfusion (huc.symm.trans (List.contains_iff_mem.mpr hh)),
+        (G.symm v u).trans he⟩
+    · exfalso
+      exact hno ⟨u,List.contains_iff_mem.mp huc,v,hv,
+        fun hh => Bool.noConfusion (hvc.symm.trans (List.contains_iff_mem.mpr hh)),he⟩
+    · rfl
+  have same_root (v : Fin n) (hv : v ∈ S) : c.contains v = c.contains r := by
+    obtain h | ⟨b,hb,hvb⟩ := hcover v hv
+    · rw [h]
+    obtain ⟨hconn,hsub,x,hxb,hre⟩ := hbranch b hb
+    have hx := hsame r x hr (hsub hxb) hre
+    rw [hx]
+    cases hx' : c.contains x
+    · have hvc := connected_stays_on_side G b hconn (fun a => !c.contains a) hxb hvb
+          (by simp only [hx',Bool.not_false]) (by
+            intro a ha d hd hpa hpd
+            apply Bool.eq_false_iff.mpr
+            intro he
+            have heq := congrArg Bool.not (hsame a d (hsub ha) (hsub hd) he)
+            exact Bool.noConfusion (hpa.symm.trans (heq.trans hpd)))
+      exact (Bool.not_eq_true' _).mp hvc
+    · exact connected_stays_on_side G b hconn c.contains hxb hvb hx' (by
+        intro a ha d hd hpa hpd
+        apply Bool.eq_false_iff.mpr
+        intro he
+        exact Bool.noConfusion (hpa.symm.trans ((hsame a d (hsub ha) (hsub hd) he).trans hpd)))
+  obtain ⟨v,hv⟩ := List.exists_mem_of_ne_nil c hn
+  have he := (same_root v (hc.subset hv)).symm.trans (List.contains_iff_mem.mpr hv)
+  have hs' : S ⊆ c := fun {x} hx => List.contains_iff_mem.mp ((same_root x hx).trans he)
+  have := hs.length_le_of_subset hs'
+  omega
+
+end GDW
