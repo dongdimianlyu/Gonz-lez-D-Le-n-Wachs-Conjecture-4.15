@@ -9,6 +9,7 @@ public import GraphForests
 public import ForestReachability
 public import FaceSum
 public import TubingStructure
+public import TubingPlan
 public import SignedSum
 public import RootRanks
 public import PartitionEnumeration
