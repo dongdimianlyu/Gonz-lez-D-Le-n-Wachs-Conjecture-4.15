@@ -154,12 +154,16 @@ private theorem child_subtree_smaller {n} (p : Parents n) (h : Stabilized p n)
   simp only [List.length_cons] at hl
   exact ⟨hs,by omega⟩
 
+/-- The weak branch condition without any restriction on root count. -/
+def Admissible {n} (G : Graph n) (p : Parents n) :=
+  Stabilized p n ∧ ∀ x, p x ≠ x → ∃ y, Reaches p x y ∧ G.edge (p x) y = true
+
 /-- The edge-to-branch condition on the parent map implies that every
 descendant set is connected. This supplies the invariant needed for the
 weak-tree interpretation of the executable forest definition. -/
-theorem weak_subtree_connected {n} (G : Graph n) (p : Parents n) (hweak : weak G p = true)
+theorem admissible_subtree_connected {n} (G : Graph n) (p : Parents n) (hadm : Admissible G p)
     (v : Fin n) : connected G (subtree p v) = true := by
-  have h := weak_stabilized G p hweak
+  have h := hadm.1
   suffices h' : ∀ k (v : Fin n), (subtree p v).length = k → connected G (subtree p v) = true from
     h' _ v rfl
   intro k
@@ -184,15 +188,24 @@ theorem weak_subtree_connected {n} (G : Graph n) (p : Parents n) (hweak : weak G
         obtain ⟨hn,hpc⟩ := hchild
         obtain ⟨hs,hl⟩ := child_subtree_smaller p h v c hn hpc
         refine ⟨ih _ (hv ▸ hl) c rfl,hs,?_⟩
-        have hh := (List.all_eq_true.mp ((Bool.and_eq_true _ _).mp hweak).2 c (by simp))
-        have he := ((Bool.and_eq_true _ _).mp hh).2
-        simp only [hpc] at he
-        have ha : ((List.finRange n).any (fun x => descendant p c x && G.edge v x)) = true := by
-          simpa only [beq_iff_eq, hpc, Bool.or_eq_true] using
-            ((Bool.or_eq_true _ _).mp he).resolve_left (fun hh => hn (beq_iff_eq.mp hh).symm)
-        obtain ⟨x,hx,hx'⟩ := List.any_eq_true.mp ha
-        have hxx := (Bool.and_eq_true _ _).mp hx'
-        exact ⟨x,List.mem_filter.mpr ⟨hx,hxx.1⟩,hxx.2⟩)
+        obtain ⟨x,hx,he⟩ := hadm.2 c (fun hf => hn (hf.symm.trans hpc))
+        exact ⟨x,(mem_subtree p h c x).mpr hx,hpc ▸ he⟩)
+
+theorem weak_admissible {n} (G : Graph n) (p : Parents n) (hw : weak G p = true) : Admissible G p := by
+  have h := weak_stabilized G p hw
+  refine ⟨h,?_⟩
+  intro v hv
+  have hh := (List.all_eq_true.mp ((Bool.and_eq_true _ _).mp hw).2 v (by simp))
+  have ht := ((Bool.or_eq_true _ _).mp ((Bool.and_eq_true _ _).mp hh).2).resolve_left
+    (fun h => hv (beq_iff_eq.mp h))
+  obtain ⟨u,_,hu⟩ := List.any_eq_true.mp ht
+  obtain ⟨hu',he⟩ := (Bool.and_eq_true _ _).mp hu
+  exact ⟨u,(descendant_iff_reaches h v u).mp hu',he⟩
+
+theorem weak_subtree_connected {n} (G : Graph n) (p : Parents n) (hw : weak G p = true)
+    (v : Fin n) : connected G (subtree p v) = true :=
+  admissible_subtree_connected G p (weak_admissible G p hw) v
+
 end GDW
 
 namespace GDW

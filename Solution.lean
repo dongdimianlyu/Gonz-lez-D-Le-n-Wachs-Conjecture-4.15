@@ -9,6 +9,7 @@ public import GraphForests
 public import ForestReachability
 public import RootAttachment
 public import MarkedIntervals
+public import MobiusForests
 public import FaceSum
 public import TubingStructure
 public import TubingPlan
@@ -112,3 +113,10 @@ public theorem from_both_enumerations
     change _ = (forestCount (extraForests G) l j : Int)
     omega
 end GDW
+
+/-- González D’León–Wachs, Conjecture 4.15. The difference between
+the sign-adjusted weighted bond Möbius polynomial and the tubing
+h-polynomial is nonnegative, symmetric, and unimodal. -/
+public theorem GDW.conjecture415 : GDW.Conjecture415 :=
+  GDW.from_both_enumerations (fun _ => GDW.muCoeff_eq_weak)
+    (fun _ => GDW.hCoeff_eq_ordinary)

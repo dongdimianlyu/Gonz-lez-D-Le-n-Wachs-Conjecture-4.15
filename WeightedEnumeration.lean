@@ -80,7 +80,7 @@ theorem weighted_block_sublist {n} (G : Graph n) {q : WPartition n}
   have hq' := (List.mem_filter.mp ((mem_elements_iff G q).mp hq).1).1
   exact ⟨partition_block_sublist hq' _ h, partition_nonempty_blocks hq' _ h⟩
 
-private theorem flatten_sublist {α : Type} {a b : List (List α)} (h : a.Sublist b) :
+theorem flatten_sublist {α : Type} {a b : List (List α)} (h : a.Sublist b) :
     a.flatten.Sublist b.flatten := by
   induction h with
   | slnil => exact List.Sublist.slnil
@@ -209,7 +209,7 @@ private theorem below_assignment {n} (G : Graph n) (q p : WPartition n)
   exact List.mem_map.mpr ⟨a',hqa,only_block_of_vertex p
     ((weighted_flatten_perm G p hp).symm.nodup (List.nodup_finRange n)) (hf a' hqa).1 hb x hxf hx⟩
 
-private theorem weighted_list_nodup {n} (G : Graph n) (q : WPartition n) (hq : q ∈ elements G) :
+theorem weighted_list_nodup {n} (G : Graph n) (q : WPartition n) (hq : q ∈ elements G) :
     q.Nodup := by
   have hf := (weighted_flatten_perm G q hq).symm.nodup (List.nodup_finRange n)
   rw [List.Nodup,List.pairwise_flatten,List.pairwise_map] at hf

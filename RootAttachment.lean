@@ -118,10 +118,6 @@ end GDW
 
 namespace GDW
 
-/-- The weak branch condition without any restriction on root count. -/
-def Admissible {n} (G : Graph n) (p : Parents n) :=
-  Stabilized p n ∧ ∀ x, p x ≠ x → ∃ y, Reaches p x y ∧ G.edge (p x) y = true
-
 theorem admissible_attach {n} (G : Graph n) (p : Parents n) (c r : Fin n)
     (h : Admissible G p) (hc : p c = c) (hr : p r = r) (hne : c ≠ r)
     (hEdge : ∃ y, Reaches p c y ∧ G.edge r y = true) :
