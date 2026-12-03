@@ -84,3 +84,37 @@ theorem tubingPlan_exists {n} (G : Graph n) (label : Fin n → Nat) (S : List (F
       exact hconn b (List.mem_filter.mp hb).1
 
 end GDW
+
+namespace GDW
+/-- Every tube stays entirely within one child ambient set after an
+uncovered root is removed. -/
+theorem tube_localize_at_root {n} (G : Graph n) (S b : List (Fin n)) (r : Fin n)
+    (hd : S.Nodup) (hb : b.Sublist S) (hbr : r ∉ b) (hconn : connected G b = true) :
+    ∃ c ∈ rootChildren G S r, b.Sublist c ∧
+      ∀ e ∈ rootChildren G S r, b ⊆ e → e = c := by
+  have hf : b.filter (· != r) = b := List.filter_eq_self.mpr (by
+    intro v hv
+    exact bne_iff_ne.mpr (fun e => hbr (e ▸ hv)))
+  exact induced_localize G _ b (hd.filter _) (hf ▸ hb.filter (· != r)) hconn
+
+/-- If the child ambient set was absent from the tubing, its uncovered
+root is also uncovered at the parent step. -/
+theorem child_root_uncovered {n} (G : Graph n) (S : List (Fin n)) (r : Fin n)
+    (hd : S.Nodup) (B : List (List (Fin n))) (free : ∀ b ∈ B, r ∉ b)
+    (hsub : ∀ b ∈ B, b.Sublist S) (hconn : ∀ b ∈ B, connected G b = true)
+    (c : List (Fin n)) (hc : c ∈ rootChildren G S r) (hnot : c ∉ B)
+    (x : Fin n) (hx : x ∈ c) (hfree : ∀ b ∈ properRestriction B c, x ∉ b) :
+    ∀ b ∈ B, x ∉ b := by
+  intro b hb hxb
+  obtain ⟨d,hd',hbd,_⟩ := tube_localize_at_root G S b r hd (hsub b hb)
+    (free b hb) (hconn b hb)
+  have he := induced_unique G _ (hd.filter _) x hd' hc (hbd.subset hxb) hx
+  subst d
+  have hl : b.length < c.length :=
+    Nat.lt_of_le_of_ne hbd.length_le (fun he => hnot ((hbd.eq_of_length he) ▸ hb))
+  have hb' : b ∈ properRestriction B c := List.mem_filter.mpr
+    ⟨hb,(Bool.and_eq_true _ _).mpr ⟨decide_eq_true hl,
+      List.all_eq_true.mpr (fun _ hy => List.contains_iff_mem.mpr (hbd.subset hy))⟩⟩
+  exact hfree b hb' hxb
+
+end GDW
