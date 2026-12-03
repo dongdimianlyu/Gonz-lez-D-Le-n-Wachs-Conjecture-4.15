@@ -2,6 +2,7 @@ module
 public import GraphForests
 public import InducedConnectivity
 public import PartitionUniqueness
+public import TubingStructure
 @[expose] public section
 namespace GDW
 
@@ -302,4 +303,121 @@ theorem weak_roots_components {n} (G : Graph n) (p : Parents n) (hw : weak G p =
     rw [roots,← List.countP_eq_length_filter]
     exact beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hw).1
   exact hBL.symm.trans (bond_partition_minimum G hBC hlen)
+end GDW
+
+namespace GDW
+theorem subtree_subset_ancestor {n} (p : Parents n) (h : Stabilized p n)
+    (a b : Fin n) (hab : Reaches p a b) : subtree p b ⊆ subtree p a := by
+  intro x hx
+  exact (mem_subtree p h a x).mpr (reaches_trans p hab ((mem_subtree p h b x).mp hx))
+
+theorem subtree_injective {n} (p : Parents n) (h : Stabilized p n) :
+    ∀ a b, subtree p a = subtree p b → a = b := by
+  intro a b he
+  have ha := (mem_subtree p h a a).mpr (reaches_refl p a)
+  have hb := (mem_subtree p h b b).mpr (reaches_refl p b)
+  exact stabilized_antisymm p n h ((mem_subtree p h a b).mp (he.symm ▸ hb))
+    ((mem_subtree p h b a).mp (he ▸ ha))
+
+theorem nonroot_not_component {n} (G : Graph n) (p : Parents n) (hw : weak G p = true)
+    (c : Fin n) (hc : p c ≠ c) : subtree p c ∉ components G := by
+  intro hcomp
+  have h := weak_stabilized G p hw
+  let r := Nat.repeat p n c
+  have hr : r ∈ roots p := (mem_roots p r).mpr (h c)
+  have hrc : c ∈ subtree p r := (mem_subtree p h r c).mpr ⟨n,rfl⟩
+  have hcc : c ∈ subtree p c := (mem_subtree p h c c).mpr (reaches_refl p c)
+  have hcomp' : subtree p r ∈ components G := (weak_roots_components G p hw).mem_iff.mp
+    (List.mem_map.mpr ⟨r,hr,rfl⟩)
+  have he : subtree p r = subtree p c := components_unique G c hcomp' hcomp hrc hcc
+  have hr' := subtree_injective p h r c he
+  exact hc (hr' ▸ (mem_roots p r).mp hr)
+
+theorem ordinary_subtrees_compatible {n} (G : Graph n) (p : Parents n) (hw : weak G p = true)
+    (ho : ordinary G p = true) (a b : Fin n) : compatible G (subtree p a) (subtree p b) = true := by
+  have h := weak_stabilized G p hw
+  have hsub (x y : Fin n) (hxy : Reaches p y x) : (subtree p x).all (subtree p y).contains = true :=
+    List.all_eq_true.mpr (fun _ hx => List.contains_iff_mem.mpr (subtree_subset_ancestor p h y x hxy hx))
+  unfold compatible
+  by_cases h₁ : Reaches p b a
+  · simp only [hsub a b h₁,Bool.true_or]
+  by_cases h₂ : Reaches p a b
+  · simp only [hsub b a h₂,Bool.or_true,Bool.true_or]
+  have hh : ((subtree p a).all fun x => (subtree p b).all fun y => x != y && !G.edge x y) = true := by
+    apply List.all_eq_true.mpr
+    intro x hx
+    apply List.all_eq_true.mpr
+    intro y hy
+    have haa := (mem_subtree p h a x).mp hx
+    have hbb := (mem_subtree p h b y).mp hy
+    apply (Bool.and_eq_true _ _).mpr
+    constructor
+    · apply bne_iff_ne.mpr
+      intro he
+      subst y
+      exact (reaches_chain p haa hbb).elim h₂ h₁
+    · apply (Bool.not_eq_true' _).mpr
+      apply Bool.eq_false_iff.mpr
+      intro he
+      have hrel := List.all_eq_true.mp (List.all_eq_true.mp ho x (by simp)) y (by simp)
+      simp only [he,Bool.not_true,Bool.false_or,Bool.or_eq_true] at hrel
+      rcases hrel with hxy | hyx
+      · have hxy' := (descendant_iff_reaches h x y).mp hxy
+        exact (reaches_chain p (reaches_trans p haa hxy') hbb).elim h₂ h₁
+      · have hyx' := (descendant_iff_reaches h y x).mp hyx
+        exact (reaches_chain p haa (reaches_trans p hbb hyx')).elim h₂ h₁
+  simp only [hh,Bool.or_true]
+end GDW
+
+namespace GDW
+
+def properTubes {n} (G : Graph n) :=
+  (subsets (List.finRange n)).filter fun b => connected G b && !(components G).contains b
+
+def retainedTubes {n} (G : Graph n) (p : Parents n) (keep : Fin n → Bool) :=
+  let kept := ((List.finRange n).filter fun v => decide (p v ≠ v) && keep v).map (subtree p)
+  (properTubes G).filter kept.contains
+
+/-- Retaining any subfamily of the nonroot descendant sets of an ordinary
+forest gives a tubing in the exact face enumeration of the Challenge. -/
+theorem retainedTubes_is_tubing {n} (G : Graph n) (p : Parents n) (keep : Fin n → Bool)
+    (hw : weak G p = true) (ho : ordinary G p = true) :
+    retainedTubes G p keep ∈ ((subsets (properTubes G)).filter fun f =>
+      f.all fun a => f.all (compatible G a)) := by
+  apply List.mem_filter.mpr
+  refine ⟨(mem_subsets_iff _ _).mpr List.filter_sublist,?_⟩
+  apply List.all_eq_true.mpr
+  intro a ha
+  apply List.all_eq_true.mpr
+  intro b hb
+  obtain ⟨x,_,rfl⟩ := List.mem_map.mp (List.contains_iff_mem.mp (List.mem_filter.mp ha).2)
+  obtain ⟨y,_,rfl⟩ := List.mem_map.mp (List.contains_iff_mem.mp (List.mem_filter.mp hb).2)
+  exact ordinary_subtrees_compatible G p hw ho x y
+
+theorem retainedTubes_perm {n} (G : Graph n) (p : Parents n) (keep : Fin n → Bool)
+    (hw : weak G p = true) :
+    (retainedTubes G p keep).Perm
+      (((List.finRange n).filter fun v => decide (p v ≠ v) && keep v).map (subtree p)) := by
+  let K := ((List.finRange n).filter fun v => decide (p v ≠ v) && keep v).map (subtree p)
+  have ht : (properTubes G).Nodup := (subset_nodup _ (List.nodup_finRange n)).filter _
+  have hk : K.Nodup := by
+    apply List.pairwise_map.mpr
+    exact ((List.nodup_finRange n).filter _).imp (fun hn he =>
+      hn (subtree_injective p (weak_stabilized G p hw) _ _ he))
+  apply (List.perm_ext_iff_of_nodup (ht.filter _) hk).mpr
+  intro b
+  constructor
+  · exact fun h => List.contains_iff_mem.mp (List.mem_filter.mp h).2
+  · intro h
+    obtain ⟨v,hv,he⟩ := List.mem_map.mp h
+    have hv' := (List.mem_filter.mp hv).2
+    simp only [Bool.and_eq_true,decide_eq_true_eq] at hv'
+    apply List.mem_filter.mpr
+    refine ⟨?_, List.contains_iff_mem.mpr h⟩
+    rw [← he]
+    apply List.mem_filter.mpr
+    refine ⟨(mem_subsets_iff _ _).mpr List.filter_sublist,?_⟩
+    exact (Bool.and_eq_true _ _).mpr ⟨weak_subtree_connected G p hw v, (Bool.not_eq_true' _).mpr
+      (Bool.eq_false_iff.mpr (fun hh => nonroot_not_component G p hw v hv'.1 (List.contains_iff_mem.mp hh)))⟩
+
 end GDW
