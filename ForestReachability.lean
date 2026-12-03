@@ -614,3 +614,40 @@ theorem retainedTubes_dimension {n} (G : Graph n) (p : Parents n) (keep : Fin n 
   have hsum := countP_partition (List.finRange n) (fun v => decide (p v ≠ v)) keep
   omega
 end GDW
+
+namespace GDW
+/-- For a parent map on n vertices, eventual arrival at fixed points
+implies that n iterations already suffice. -/
+theorem stabilized_of_eventually_fixed {n} (p : Parents n)
+    (h : ∀ v, ∃ i, p (Nat.repeat p i v) = Nat.repeat p i v) : Stabilized p n := by
+  intro v
+  apply Classical.byContradiction
+  intro hn
+  let walk := (List.range (n+1)).map fun i => Nat.repeat p i v
+  have hwalk : walk.Nodup := by
+    apply List.pairwise_map.mpr
+    apply (List.pairwise_lt_range (n := n+1)).imp_of_mem
+    intro i j hi hj hij he
+    have hend := List.mem_range.mp hj
+    let x := Nat.repeat p i v
+    have hperiod : Nat.repeat p (j-i) x = x := by
+      change Nat.repeat p (j-i) (Nat.repeat p i v) = Nat.repeat p i v
+      rw [← repeat_add,show j-i+i = j by omega,he]
+    obtain ⟨k,hk⟩ := h x
+    have hl : k ≤ (k+1)*(j-i) := by
+      have := Nat.mul_le_mul_left (k+1) (show 1 ≤ j-i by omega)
+      omega
+    have hrep := periodic_iter p x (j-i) hperiod (k+1)
+    rw [show (k+1)*(j-i) = ((k+1)*(j-i)-k)+k by omega,repeat_add,repeat_fixed _ _ hk] at hrep
+    have hfix : p x = x := by rwa [hrep] at hk
+    have heq : Nat.repeat p n v = x := by
+      calc
+        Nat.repeat p n v = Nat.repeat p ((n-i)+i) v := congrArg (fun k => Nat.repeat p k v) (by omega)
+        _ = Nat.repeat p (n-i) x := repeat_add p (n-i) i v
+        _ = x := repeat_fixed _ _ hfix _
+    exact hn (heq.symm ▸ hfix)
+  have hlen := hwalk.length_le_of_subset (l₂ := List.finRange n) (fun _ _ => List.mem_finRange _)
+  simp [walk] at hlen
+  omega
+
+end GDW
