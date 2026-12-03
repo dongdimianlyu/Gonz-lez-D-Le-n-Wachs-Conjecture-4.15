@@ -421,3 +421,196 @@ theorem retainedTubes_perm {n} (G : Graph n) (p : Parents n) (keep : Fin n → B
       (Bool.eq_false_iff.mpr (fun hh => nonroot_not_component G p hw v hv'.1 (List.contains_iff_mem.mp hh)))⟩
 
 end GDW
+
+namespace GDW
+/-- A vertex is uncovered inside a subtree when no retained tube
+strictly within that subtree contains the vertex. -/
+def locallyUncovered {n} (p : Parents n) (keep : Fin n → Bool) (r x : Fin n) :=
+  ∀ c, c ≠ r → Reaches p r c → keep c = true → ¬Reaches p c x
+
+theorem root_locally_uncovered {n} (p : Parents n) (h : Stabilized p n)
+    (keep : Fin n → Bool) (r : Fin n) : locallyUncovered p keep r r := by
+  intro c hcr hrc _ hcr'
+  exact hcr (stabilized_antisymm p n h hcr' hrc)
+
+/-- If omitted child edges are descents, the original root is the
+highest-labeled uncovered vertex. This is the inverse rule for refinement. -/
+theorem omitted_descents_root_max {n} (p : Parents n) (keep : Fin n → Bool)
+    (label : Fin n → Nat) (r x : Fin n)
+    (hdesc : ∀ c, p c ≠ c → keep c = false → label c < label (p c))
+    (hreach : Reaches p r x) (hx : locallyUncovered p keep r x) : label x ≤ label r := by
+  obtain ⟨k,hk⟩ := hreach
+  induction k generalizing x with
+  | zero =>
+    change x = r at hk
+    rw [hk]; exact Nat.le_refl _
+  | succ k ih =>
+    by_cases he : x = r
+    · rw [he]; exact Nat.le_refl _
+    have hn : p x ≠ x := by
+      intro hh
+      rw [repeat_fixed _ _ hh] at hk
+      exact he hk
+    have hm : keep x = false := by
+      apply Bool.eq_false_iff.mpr
+      intro hh
+      exact hx x he ⟨k+1,hk⟩ hh (reaches_refl p x)
+    have hl : locallyUncovered p keep r (p x) := by
+      intro c hcr hrc hkeep hc
+      exact hx c hcr hrc hkeep (reaches_trans p hc ⟨1,rfl⟩)
+    rw [repeat_add] at hk
+    exact Nat.le_trans (Nat.le_of_lt (hdesc x hn hm)) (ih (p x) hl hk)
+
+end GDW
+
+namespace GDW
+theorem retained_subtree_mem {n} (G : Graph n) (p : Parents n) (keep : Fin n → Bool)
+    (hw : weak G p = true) (v : Fin n) :
+    subtree p v ∈ retainedTubes G p keep ↔ p v ≠ v ∧ keep v = true := by
+  have hp := retainedTubes_perm G p keep hw
+  rw [hp.mem_iff]
+  constructor
+  · intro h
+    obtain ⟨c,hc,he⟩ := List.mem_map.mp h
+    have hh := subtree_injective p (weak_stabilized G p hw) c v he
+    subst c
+    simpa only [List.mem_filter,List.mem_finRange,true_and,Bool.and_eq_true,decide_eq_true_eq] using hc
+  · intro h
+    exact List.mem_map.mpr ⟨v,List.mem_filter.mpr
+      ⟨by simp,(Bool.and_eq_true _ _).mpr ⟨decide_eq_true h.1,h.2⟩⟩,rfl⟩
+
+theorem uncovered_iff_tubes {n} (G : Graph n) (p : Parents n) (keep : Fin n → Bool)
+    (hw : weak G p = true) (r x : Fin n) :
+    locallyUncovered p keep r x ↔
+      ∀ b ∈ retainedTubes G p keep, b ⊆ subtree p r → b ≠ subtree p r → x ∉ b := by
+  have h := weak_stabilized G p hw
+  constructor
+  · intro hu b hb hsub hne hx
+    obtain ⟨c,hc,he⟩ := List.mem_map.mp ((retainedTubes_perm G p keep hw).mem_iff.mp hb)
+    subst b
+    have hcr : c ≠ r := fun he => hne (congrArg (subtree p) he)
+    have hrc := (mem_subtree p h r c).mp (hsub ((mem_subtree p h c c).mpr (reaches_refl p c)))
+    have hk := (retained_subtree_mem G p keep hw c).mp hb |>.2
+    exact hu c hcr hrc hk ((mem_subtree p h c x).mp hx)
+  · intro hu c hcr hrc hk hcx
+    have hn : p c ≠ c := by
+      intro hf
+      obtain ⟨i,hi⟩ := hrc
+      rw [repeat_fixed _ _ hf] at hi
+      exact hcr hi
+    have hb := (retained_subtree_mem G p keep hw c).mpr ⟨hn,hk⟩
+    exact hu (subtree p c) hb (subtree_subset_ancestor p h r c hrc)
+      (fun he => hcr (subtree_injective p h c r he)) ((mem_subtree p h c x).mpr hcx)
+
+theorem roots_equal_on_tubing {n} (G : Graph n) (p q : Parents n)
+    (kp kq : Fin n → Bool) (label : Fin n → Nat)
+    (hlabel : ∀ a b, label a = label b → a = b)
+    (hp : weak G p = true) (hq : weak G q = true)
+    (hdp : ∀ c, p c ≠ c → kp c = false → label c < label (p c))
+    (hdq : ∀ c, q c ≠ c → kq c = false → label c < label (q c))
+    (hT : retainedTubes G p kp = retainedTubes G q kq)
+    (a b : Fin n) (hsub : subtree p a = subtree q b) : a = b := by
+  have hs := weak_stabilized G p hp
+  have ht := weak_stabilized G q hq
+  have huv (x : Fin n) : locallyUncovered p kp a x ↔ locallyUncovered q kq b x := by
+    rw [uncovered_iff_tubes G p kp hp,uncovered_iff_tubes G q kq hq,hT,hsub]
+  have ha := (mem_subtree p hs a a).mpr (reaches_refl p a)
+  have hb := (mem_subtree q ht b b).mpr (reaches_refl q b)
+  have hab := omitted_descents_root_max q kq label b a hdq
+    ((mem_subtree q ht b a).mp (hsub ▸ ha)) ((huv a).mp (root_locally_uncovered p hs kp a))
+  have hba := omitted_descents_root_max p kp label a b hdp
+    ((mem_subtree p hs a b).mp (hsub.symm ▸ hb)) ((huv b).mpr (root_locally_uncovered q ht kq b))
+  exact hlabel a b (Nat.le_antisymm hab hba)
+end GDW
+
+namespace GDW
+/-- A tubing can be obtained from at most one ordinary forest by deleting
+only descending edges. The retained edge set is also uniquely determined. -/
+theorem tubing_refinement_injective {n} (G : Graph n) (p q : Parents n)
+    (kp kq : Fin n → Bool) (label : Fin n → Nat)
+    (hlabel : ∀ a b, label a = label b → a = b)
+    (hp : weak G p = true) (hq : weak G q = true)
+    (hop : ordinary G p = true) (hoq : ordinary G q = true)
+    (hdp : ∀ c, p c ≠ c → kp c = false → label c < label (p c))
+    (hdq : ∀ c, q c ≠ c → kq c = false → label c < label (q c))
+    (hT : retainedTubes G p kp = retainedTubes G q kq) :
+    p = q ∧ ∀ v, p v ≠ v → kp v = kq v := by
+  have hp' := weak_stabilized G p hp
+  have hq' := weak_stabilized G q hq
+  have sameRoot (a b : Fin n) (hs : subtree p a = subtree q b) : a = b :=
+    roots_equal_on_tubing G p q kp kq label hlabel hp hq hdp hdq hT a b hs
+  have sameWithin (k : Nat) (r x : Fin n)
+      (hk : (subtree p r).length = k) (hs : subtree p r = subtree q r)
+      (hx : x ∈ subtree p r) (hn : x ≠ r) : p x = q x := by
+    induction k using Nat.strongRecOn generalizing r x with
+    | ind k ih =>
+      obtain ⟨c,hc,hpc,hcx⟩ := reaches_through_child p ((mem_subtree p hp' r x).mp hx) (Ne.symm hn)
+      obtain ⟨d,hd,hqd,hdx⟩ := reaches_through_child q ((mem_subtree q hq' r x).mp (hs ▸ hx)) (Ne.symm hn)
+      have hCp := ordinary_child_component G p hp hop r c hc hpc
+      have hCq := ordinary_child_component G q hq hoq r d hd hqd
+      rw [← hs] at hCq
+      have hpx := (mem_subtree p hp' c x).mpr hcx
+      have hqx := (mem_subtree q hq' d x).mpr hdx
+      have hU : ((subtree p r).filter (· != r)).Nodup :=
+        ((List.nodup_finRange n).filter _).filter _
+      have hchild : subtree p c = subtree q d :=
+        induced_unique G _ hU x hCp hCq hpx hqx
+      have hes := sameRoot c d hchild
+      subst d
+      by_cases he : x = c
+      · subst x
+        exact hpc.trans hqd.symm
+      · exact ih _ (hk ▸ (child_subtree_smaller p hp' r c hc hpc).2) c x rfl hchild hpx he
+  have heq : p = q := by
+    funext x
+    let a := Nat.repeat p n x
+    let b := Nat.repeat q n x
+    have ha := (mem_roots p a).mpr (hp' x)
+    have hb := (mem_roots q b).mpr (hq' x)
+    have hax := (mem_subtree p hp' a x).mpr ⟨n,rfl⟩
+    have hbx := (mem_subtree q hq' b x).mpr ⟨n,rfl⟩
+    have hcompA := (weak_roots_components G p hp).mem_iff.mp (List.mem_map.mpr ⟨a,ha,rfl⟩)
+    have hcompB := (weak_roots_components G q hq).mem_iff.mp (List.mem_map.mpr ⟨b,hb,rfl⟩)
+    have hs := components_unique G x hcompA hcompB hax hbx
+    have he := sameRoot a b hs
+    by_cases hh : x = a
+    · have hp0 := (mem_roots p a).mp ha
+      have hq0 := he.symm ▸ (mem_roots q b).mp hb
+      exact hh ▸ (hp0.trans hq0.symm)
+    · exact sameWithin _ a x rfl (he.symm ▸ hs) hax hh
+  refine ⟨heq,?_⟩
+  subst q
+  intro v hv
+  apply Bool.eq_iff_iff.mpr
+  rw [← (and_iff_right hv : (p v ≠ v ∧ kp v = true) ↔ kp v = true),
+    ← (and_iff_right hv : (p v ≠ v ∧ kq v = true) ↔ kq v = true),
+    ← retained_subtree_mem G p kp hp, ← retained_subtree_mem G p kq hq, hT]
+end GDW
+
+namespace GDW
+private theorem countP_partition {α : Type} (xs : List α) (p q : α → Bool) :
+    xs.countP (fun v => p v && q v) + xs.countP (fun v => p v && !q v) = xs.countP p := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    cases hp : p x <;> cases hq : q x <;> simp [hp,hq] <;> omega
+
+/-- Omitted edges account for the face dimension in the tubing sum. -/
+theorem retainedTubes_dimension {n} (G : Graph n) (p : Parents n) (keep : Fin n → Bool)
+    (hp : weak G p = true) :
+    n - (components G).length - (retainedTubes G p keep).length =
+      (List.finRange n).countP (fun v => decide (p v ≠ v) && !keep v) := by
+  rw [(retainedTubes_perm G p keep hp).length_eq,List.length_map,← List.countP_eq_length_filter]
+  have hroots := beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hp).1
+  have hnonroot := countP_partition (List.finRange n) (fun _ => true) (fun v => p v == v)
+  have hc : (List.finRange n).countP (fun _ => true) = n := by
+    rw [List.countP_eq_length_filter,List.filter_eq_self.mpr (by simp),List.length_finRange]
+  simp only [Bool.true_and,hroots,hc] at hnonroot
+  have hneg : (fun v => !(p v == v)) = (fun v => decide (p v ≠ v)) := by
+    funext v
+    apply Bool.eq_iff_iff.mpr
+    simp
+  rw [hneg] at hnonroot
+  have hsum := countP_partition (List.finRange n) (fun v => decide (p v ≠ v)) keep
+  omega
+end GDW
