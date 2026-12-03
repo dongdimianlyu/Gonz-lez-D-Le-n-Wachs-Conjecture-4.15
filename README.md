@@ -1,68 +1,115 @@
 # González D’León–Wachs Conjecture 4.15
 
-**Formalization in progress.** The manuscript proves the informal result. The unconditional declaration is the target in Challenge.lean. Solution.lean still needs its proof. This commit is unsuitable for Palomar registration.
+This repository contains a Lean 4 proof of Conjecture 4.15 of González
+D’León and Wachs. For each finite simple graph with \(n\) vertices and
+\(k\) connected components, the coefficients of the difference between
+the sign-adjusted weighted bond Möbius polynomial and the graph
+associahedron \(h\)-polynomial are nonnegative, symmetric about
+\((n-k)/2\), and weakly increasing up to the middle. The statement
+includes disconnected graphs, the empty graph, and zero polynomials.
+[Conjecture 4.15 in arXiv:2608.08692v2](https://arxiv.org/html/2608.08692v2#S4.SS2)
 
-Every finite simple graph can be numbered by Fin n. The edge table has symmetry and diagonal-false fields. The polynomial coefficients in the Challenge are computed directly from the definitions in sections 2–4 of arXiv:2608.08692v2. The list recursions enumerate subsets and set partitions by processing each numbered vertex exactly once. In elements, each connected block independently receives a weight from zero to its size minus one. In below, the blocks inside each upper block must cover it and their total weight must differ from its weight by less than their count, with nonnegative difference. mobius sums over strict refinements. Each refinement increases the block count, so n steps suffice. muCoeff sums the Möbius values on partitions with the minimum possible number of connected blocks at the specified total weight.
+## Statement and proof
 
-For the graph associahedron, hCoeff enumerates nested or disjoint nonadjacent proper tubes, excluding whole components. A tubing of size c indexes a face of dimension n-k-c. Expanding its contribution (t-1)^(n-k-c) gives exactly the binomial term in the code. This works componentwise including isolated vertices. The target uses signed integers for the difference, with separate support, nonnegativity, symmetry, and middle-increase clauses. These include a zero difference in every ambient degree.
+The selected declaration is `GDW.conjecture415`. [Challenge.lean](Challenge.lean)
+contains the complete statement and its coefficient definitions.
+[Solution.lean](Solution.lean) proves the declaration using both
+unconditional coefficient identities. Lean's `Fin n` numbers the
+vertices and the graph structure requires symmetric adjacency and
+a false diagonal.
 
-The proof and attribution are in proof.pdf. The checked auxiliary lemmas govern the effects of deleting the maximum- and minimum-labeled vertices, transferring inequalities after averaging, and canceling the signed sum of independent attachment choices. LabelOrders.lean enumerates orders largest label first and proves membership, uniqueness, reversal invariance, both extremal-label recurrences, and symmetric unimodality of the count over orders. ParentCounts.lean supplies the parent bound and edge count for a parent function. GraphForests.lean defines the weak and ordinary families and proves unconditional all-labelings unimodality for the extra forests, including the double counting identity. Support.lean establishes vanishing above n-k directly for both graph invariants.
+In the weighted bond poset, each connected block has a weight from
+zero to its size minus one. In a refinement, the lower blocks contained
+in an upper block must cover it. Its weight must be the sum of their
+weights plus an integer from zero to one less than their count.
+The Möbius recursion sums over strict lower refinements, starting at
+the partition into singletons. The coefficient selects maximal
+elements of the specified total weight. Lean proves why the minimal
+block count gives the connected components and why the recursion's
+fuel suffices. The sign adjustment is \((-1)^{n-k}\).
+[Weighted enumeration](WeightedEnumeration.lean)
 
-The two outstanding graph enumerations appear as explicit hypotheses of GDW.from_both_enumerations. This auxiliary reduction is outside the Comparator selection. The selected Challenge still requires an unconditional declaration. WeightedInversion.lean proves uniqueness, fuel stability, and the one-block weight-window recurrence. For a positive-rank upper partition, the missing step is to identify its lower-interval sum with the marked-forest choices on its blocks. FaceSum.lean proves the binomial transformation over all subsets of descending edges. The missing step there is a dimension-preserving correspondence between tubings and pairs consisting of an ordinary forest and a subset of its descending edges.
+For the graph associahedron, a face of dimension \(n-k-c\) is indexed by
+a tubing of size \(c\). The Challenge sums the coefficients of
+\((t-1)^{n-k-c}\) over those tubings. It enumerates proper connected
+tubes, excludes whole components, and requires distinct tubes to be
+nested or disjoint and nonadjacent. This is the graphical tubing
+description of the face lattice. The formal proof starts with this
+combinatorial polynomial. [Faces of generalized permutohedra, Section 8](https://arxiv.org/abs/math/0609184)
 
-## Local verification
+The weighted calculation uses weak parent forests. For each nonroot
+vertex, its parent must have a graph neighbor in the vertex's
+descendant set. The finite list of parent functions contains each
+function exactly once. The descendant sets of roots give a canonical
+weighted partition whose weights count descents. Marking one bottom
+forest root in every upper block encodes the excess weight by the
+mark's label rank. In a positive-rank interval, choose a nonsingleton
+upper block and a graph neighbor of its mark. Attach or detach the
+branch containing that neighbor. The branch and the marks survive
+the move, which exchanges the attaching descent with the change
+in the mark's rank and changes the sign. This cancels the closed
+lower-interval sum and identifies the signed count by Möbius inversion.
+[Marked intervals](MarkedIntervals.lean) · [Möbius forest identity](MobiusForests.lean)
 
-Run in the repository root with elan and Python 3.10 or later.
+For the \(h\)-polynomial, recursively refine each tubing by choosing
+the largest uncovered vertex in each connected induced set. Its
+child sets are the components after deleting that vertex. A child
+tube omitted from the original tubing has a smaller root than its
+parent. Conversely, an ordinary forest and a subset of its descending
+edges determine the tubing by retaining every other child tube.
+Lean proves that the refinement and retention correspond bijectively
+and that the number of omitted edges is the face dimension. The
+binomial sum over subsets yields the descent enumerator.
+[Tubing realization](TubingRealization.lean) · [Tubing coefficient identity](TubingEnumeration.lean)
+
+Ordinary forests form a subfamily of weak forests. Their difference
+counts the remaining forests for every vertex order. Average over
+all orders. On any fixed forest, deleting the largest or smallest
+label gives recurrences shifted by the number of children or by the
+number of parents, respectively. The parent count is at most one.
+Induction proves symmetry and unimodality. Every forest in the
+difference has \(n-k\) edges, so the coefficient inequalities have
+a common center and survive averaging.
+[Label-order induction](LabelOrders.lean) · [Averaging](Averaging.lean) ·
+[Grady–Poznanović, Section 2](https://arxiv.org/abs/1908.11760)
+
+## Provenance
+
+The supplied research dossier proposed the weak-tree family and
+the label-averaging strategy. Astra developed the marked-root
+cancellation and a separate algebraic check in the included
+[manuscript](proof.pdf). Codex implemented the Lean proof, including
+the tubing refinement and both finite counting bijections, and ran
+the verification checks. Nicolás Ávila announced related tree-descent
+models. Priority for the full result remains unverified.
+[2023 abstract](https://sites.google.com/view/minisimposioacc2023/inicio) ·
+[2026 seminar abstract](https://fermat.math.luc.edu/taco_seminar/old/spring2026/index.html)
+
+Human author and responsible maintainer for registry metadata is
+Jiaren Lyu. The repository retains its [MIT license](LICENSE).
+
+## Verification and preflight
+
+With the pinned toolchain on Linux, place `bwrap` and the toolchain's
+kernel binaries on `PATH` and run:
 
 ```sh
 lake build
-lake env lean --run Check.lean | python3 compare_rows.py
-python3 verify_definitions.py
+lake comparator --config comparator.json --paranoid
 ```
 
-The first command builds the auxiliary development and statement. Comparator must additionally find and verify the proof of GDW.conjecture415 in Solution.lean. The Challenge contains the usual statement hole. The workflow dispatches the pinned Palomar verifier on the selected public commit with comparator.json. Registration requires passing that check on a completed version.
+The local macOS Comparator run checked the selected declaration and
+replayed it in NanoDa with the Linux sandbox disabled. The protected
+Palomar preflight runs on Linux. After publishing the exact commit to
+the default branch, open **Actions → Palomar mechanical preflight →
+Run workflow**, select that branch and the applicable authorization
+basis, and open the resulting mechanical report. Check that it records
+the exact commit, `comparator.json`, and an accepted comparison and
+independent replay before submitting that record to Palomar.
 
-## Verification record
+The auxiliary executable comparisons are independently repeatable.
 
-The pinned Lean build checked the empty graph at every coefficient index. An export restricted to GDW.MarkedState.toggle_twice, GDW.MarkedState.toggle_ne, GDW.MarkedState.toggle_preserves_exponent, GDW.cancel_incident, GDW.vertex_deletion_step and GDW.of_labeling_sum passed the bundled NanoDa, lean4lean, con-ron, con-leche and Lean kernels. The reported axioms were Quot.sound and propext. This was a local export replay on macOS with Lake's Linux sandbox disabled. Comparing the main target failed at Solution export because GDW.conjecture415 is absent. The protected Linux preflight remains pending.
-
-Lean and Python independently agreed on the difference coefficients of all 76 labeled graphs of orders zero through four. The Python checker separately passed all 1,100 labeled graphs through order five and all 156 six-vertex isomorphism classes.
-
-A second targeted export passed the same independent kernels for GDW.from_both_enumerations, GDW.extra_count_by_order, GDW.allExtra_unimodal, GDW.of_dimension_bijection, GDW.one_top_recurrence and GDW.identify_mobius. The replay reported propext, Classical.choice and Quot.sound. The expanded executable checks compare each forest identity separately on all 76 graphs. Comparator again failed to export the unconditional declaration.
-
-## Checked graph structure
-
-PartitionEnumeration.lean verifies that listed bond partitions cover every
-vertex exactly once, that each block lies in a unique component, and that
-the minimum-block elements in the Möbius coefficient have precisely the
-component blocks. ParentEnumeration.lean verifies that every parent
-function occurs exactly once. InducedConnectivity.lean verifies the cut
-criterion and the component decomposition of an arbitrary induced set.
-TubingStructure.lean proves that a compatible family of proper tubes
-leaves some vertex uncovered and that deleting any such root localizes
-each tube inside a unique remaining component.
-
-The remaining weighted-poset proof can work within each upper interval.
-On each upper block, equip the lower blocks with weak trees. Their total
-descent count gives their total weight. The upper weight minus this
-total fixes the rank, starting from zero, of the marked root among the
-lower roots of that upper block. Whenever an upper block has more than
-one vertex, the neighbor toggle there pairs the forests in the interval,
-preserving the upper weight and reversing the sign. The remaining
-formalization must implement this bijection and its finite sum,
-including the case where the lower forest has one tree on an upper
-block.
-
-For the tubing correspondence, refine each connected ambient set by
-taking its largest uncovered vertex in the given label order.
-Recursively split at that vertex into induced components, restricting
-the proper tubes in each component. Retain the tree edges whose child
-sets are original tubes. If a child edge is omitted, the child's root
-was also available when its parent was chosen, so that edge descends.
-Conversely, removing any subset of a search tree's descending edges
-from the list of child tubes produces a tubing. Along the omitted edges
-the root is larger than every other vertex in its contracted block, so
-the largest-uncovered-vertex procedure reconstructs the search tree.
-The remaining formalization must implement the mutually inverse
-constructions and show that the number of omitted edges is the face
-dimension.
+```sh
+lake exe gdw-check | python3 compare_rows.py
+python3 verify_definitions.py
+```

@@ -2,9 +2,11 @@ version: v0.4
 project:
   name: Unimodality for weighted bond polynomials minus graph associahedron h-polynomials
   description: >-
-    Work in progress on Conjecture 4.15. The development encodes both coefficient
-    sequences and proves symmetric unimodality for the all-labelings extra-forest sum,
-    the ambient support bound, and auxiliary inversion and face-sum lemmas.
+    Lean proof of González D’León–Wachs Conjecture 4.15. For every
+    finite simple graph, the sign-adjusted weighted bond Möbius polynomial
+    minus the graph associahedron h-polynomial has nonnegative symmetric
+    unimodal coefficients. The proof derives both forest enumerations from
+    the weighted bond poset and graph-associahedron tubings.
   authors: [Jiaren Lyu]
   responsible_maintainers: [Jiaren Lyu]
   license: MIT
@@ -12,14 +14,19 @@ classification:
   arxiv: [math.CO]
   msc2020: [05C31, 06A07]
 sources:
+  - type: other
+    title: Unimodality of the weighted bond polynomial minus the graph associahedron h-polynomial
+    location: proof.pdf
+    relationship: formalizes
+    note: The accompanying manuscript supplies the marked-root involution and label-averaging proof.
   - type: paper
     title: Weighted bond posets and a new chromatic symmetric function
     authors: ["Rafael S. González D’León", Michelle L. Wachs]
     id: https://arxiv.org/abs/2608.08692v2
     location: Sections 2–4, Conjecture 4.15
-    relationship: adapts
+    relationship: background
   - type: paper
-    title: Tree Descent Polynomials
+    title: "Tree Descent Polynomials: Unimodality and Central Limit Theorem"
     authors: [Amy Grady, Svetlana Poznanović]
     id: https://arxiv.org/abs/1908.11760
     location: Section 2
@@ -37,11 +44,11 @@ automation:
       tool_setup: Developed the manuscript's marked-root involution and algebraic check from the supplied dossier and performed computational checks.
     - method: agent
       framework: Codex
-      tool_setup: Developed the Lean coefficient lemmas, encoded the graph invariants, proved signed branch cancellation, derived both deletion recurrences and double counting, formalized the concrete graph forests, and prepared the project and checks.
+      tool_setup: Developed the Lean coefficient lemmas, encoded the graph invariants, proved signed branch cancellation, derived both deletion recurrences and double counting, formalized the concrete graph forests, proved both forest enumeration identities and the unconditional theorem, and prepared the project and checks.
   notes: The dossier proposed the weak trees and label averaging. Related tree-descent models were announced by Nicolás Ávila. Priority remains unverified.
 status:
   scope: The statement covers all n, labeled finite simple graphs, and zero differences.
-  known_gaps: The full theorem is pending, including both forest enumerator identifications.
+  known_gaps: No known gaps in the selected mathematical declaration.
 review:
   status: self-assessed
-  notes: Finite computational checks and Lean compilation of auxiliary lemmas. Independent kernel verification of the full target is outstanding.
+  notes: Local Comparator checked GDW.conjecture415. NanoDa and the Lean kernel independently accepted the solution export. Local macOS verification used the sandbox-disabled mode. Protected Linux preflight is run on the published commit.

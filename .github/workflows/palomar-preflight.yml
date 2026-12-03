@@ -11,6 +11,9 @@ on:
           - I am a responsible author or maintainer
           - I have approval from a responsible author or maintainer
 
+permissions:
+  contents: read
+
 jobs:
   palomar-preflight:
     uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@952cc3697b3f335c6cc0c21932e55ee92921dd35

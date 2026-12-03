@@ -5,3 +5,8 @@ defaultTargets = ["GDW"]
 [[lean_lib]]
 name = "GDW"
 roots = ["DescentCoefficients", "Definitions", "MarkedForest", "Toggle", "ParentEnumeration", "MobiusForests", "ForestWeights", "MarkedIntervals", "RootAttachment", "ForestReachability", "GraphForests", "ParentCounts", "Averaging", "LabelOrders", "WeightedEnumeration", "WeightedInversion", "FaceSum", "RootRanks", "SignedSum", "TubingEnumeration", "TubingRealization", "TubingPlan", "TubingStructure", "InducedConnectivity", "PartitionUniqueness", "PartitionEnumeration", "Support", "Solution", "Challenge"]
+
+[[lean_exe]]
+name = "gdw-check"
+root = "Check"
+supportInterpreter = true
