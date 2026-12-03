@@ -1,6 +1,7 @@
 module
 public import GraphForests
 public import InducedConnectivity
+public import PartitionUniqueness
 @[expose] public section
 namespace GDW
 
@@ -244,4 +245,61 @@ theorem ordinary_child_component {n} (G : Graph n) (p : Parents n) (hw : weak G 
     (fun _ => ⟨fun hx => hbc hx,fun hx => hs.subset hx⟩)
   change C ∈ inducedComponents G U
   rwa [← he]
+end GDW
+
+namespace GDW
+def roots {n} (p : Parents n) := (List.finRange n).filter fun v => p v == v
+
+theorem mem_roots {n} (p : Parents n) (r : Fin n) : r ∈ roots p ↔ p r = r := by
+  simp [roots]
+
+private theorem unique_root {n} (p : Parents n) (h : Stabilized p n)
+    (a b x : Fin n) (ha : a ∈ roots p) (hb : b ∈ roots p)
+    (hax : x ∈ subtree p a) (hbx : x ∈ subtree p b) : a = b := by
+  have fa := (mem_roots p a).mp ha
+  have fb := (mem_roots p b).mp hb
+  rcases reaches_chain p ((mem_subtree p h a x).mp hax) ((mem_subtree p h b x).mp hbx) with
+    ⟨i,hi⟩ | ⟨j,hj⟩
+  · rw [repeat_fixed _ _ fb] at hi
+    exact hi.symm
+  · rw [repeat_fixed _ _ fa] at hj
+    exact hj
+
+theorem root_subtrees_perm {n} (p : Parents n) (h : Stabilized p n) :
+    (((roots p).map (subtree p)).flatten).Perm (List.finRange n) := by
+  have hnd : (roots p).Nodup := (List.nodup_finRange n).filter _
+  have hn : ((List.map (subtree p) (roots p)).flatten).Nodup := by
+    rw [List.Nodup,List.pairwise_flatten,List.pairwise_map]
+    refine ⟨?_,hnd.imp_of_mem ?_⟩
+    · intro b _
+      obtain ⟨r,_,rfl⟩ := List.mem_map.mp ‹b ∈ List.map (subtree p) (roots p)›
+      exact (List.nodup_finRange n).filter _
+    · intro a b ha hb hn x hx y hy he
+      subst y
+      exact hn (unique_root p h a b x ha hb hx hy)
+  apply (List.perm_ext_iff_of_nodup hn (List.nodup_finRange n)).mpr
+  intro x
+  simp only [List.mem_finRange,iff_true,List.mem_flatten,List.mem_map]
+  let r := Nat.repeat p n x
+  exact ⟨subtree p r,⟨r,(mem_roots p r).mpr (h x),rfl⟩,(mem_subtree p h r x).mpr ⟨n,rfl⟩⟩
+
+/-- The weak forest's root subtrees are the connected components. -/
+theorem weak_roots_components {n} (G : Graph n) (p : Parents n) (hw : weak G p = true) :
+    ((roots p).map (subtree p)).Perm (components G) := by
+  have h := weak_stabilized G p hw
+  let L := (roots p).map (subtree p)
+  obtain ⟨B,hB,hBL⟩ := partitions_complete _ (List.nodup_finRange n) L (root_subtrees_perm p h) (by
+    intro b hb
+    obtain ⟨r,_,rfl⟩ := List.mem_map.mp hb
+    exact ⟨List.filter_sublist,List.ne_nil_of_mem ((mem_subtree p h r r).mpr (reaches_refl p r))⟩)
+  have hBC : B ∈ (partitions (List.finRange n)).filter (fun p => p.all (connected G)) :=
+    List.mem_filter.mpr ⟨hB,List.all_eq_true.mpr (by
+      intro b hb
+      obtain ⟨r,_,rfl⟩ := List.mem_map.mp (hBL.mem_iff.mp hb)
+      exact weak_subtree_connected G p hw r)⟩
+  have hlen : B.length = (components G).length := by
+    rw [hBL.length_eq,List.length_map]
+    rw [roots,← List.countP_eq_length_filter]
+    exact beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hw).1
+  exact hBL.symm.trans (bond_partition_minimum G hBC hlen)
 end GDW
