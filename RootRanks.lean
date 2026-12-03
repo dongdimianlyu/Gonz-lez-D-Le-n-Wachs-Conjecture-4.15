@@ -52,7 +52,7 @@ theorem exists_unique_mark {α : Type} [DecidableEq α] (xs : List α) (hd : xs.
 
 /-- Adding a new external root before the mark advances its rank by one. -/
 theorem markedRank_insert_before {α : Type} [DecidableEq α] (a b : List α)
-    (r v : α) (hr : r ∈ b) (ha : r ∉ a) (hv : v ≠ r) :
+    (r v : α) (ha : r ∉ a) (hv : v ≠ r) :
     markedRank r (a ++ v :: b) = markedRank r (a ++ b) + 1 := by
   induction a with
   | nil => simp [markedRank,hv,Nat.add_comm]
