@@ -8,6 +8,7 @@ public import GraphForests
 public import FaceSum
 public import TubingStructure
 public import SignedSum
+public import RootRanks
 public import PartitionEnumeration
 public import ParentEnumeration
 public import Toggle
