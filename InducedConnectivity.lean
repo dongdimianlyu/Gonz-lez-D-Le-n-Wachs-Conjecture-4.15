@@ -171,25 +171,35 @@ theorem maximal_connected_contains {n} (G : Graph n) {U c a : List (Fin n)}
   exact List.mem_filter.mpr
     ⟨ha.subset hy, by simp only [List.contains_iff_mem.mpr hy,Bool.or_true]⟩
 
-theorem components_absorb {n} (G : Graph n) {c a : List (Fin n)}
-    (hc : c ∈ components G) (ha : a.Sublist (List.finRange n))
+def inducedComponents {n} (G : Graph n) (U : List (Fin n)) :=
+  let tubes := (subsets U).filter (connected G)
+  tubes.filter fun s => !(tubes.any fun u => s.length < u.length && s.all u.contains)
+
+theorem induced_absorb {n} (G : Graph n) (U : List (Fin n)) (hu : U.Nodup) {c a : List (Fin n)}
+    (hc : c ∈ inducedComponents G U) (ha : a.Sublist U)
     (haa : connected G a = true) (x : Fin n) (hxc : x ∈ c) (hxa : x ∈ a) :
     a ⊆ c := by
-  unfold components at hc
+  unfold inducedComponents at hc
   obtain ⟨hc,hm⟩ := List.mem_filter.mp hc
   obtain ⟨hc,hcc⟩ := List.mem_filter.mp hc
-  apply maximal_connected_contains G (List.nodup_finRange n) ((mem_subsets_iff _ _).mp hc)
+  apply maximal_connected_contains G hu ((mem_subsets_iff _ _).mp hc)
     ha hcc haa _ x hxc hxa
   intro s hs hconn hsub
   apply Nat.le_of_not_gt
   intro hl
-  have ht : ((subsets (List.finRange n)).filter (connected G)).any
+  have ht : ((subsets U).filter (connected G)).any
       (fun u => decide (c.length < u.length) && c.all u.contains) = true := List.any_eq_true.mpr
     ⟨s,List.mem_filter.mpr ⟨(mem_subsets_iff _ _).mpr hs,hconn⟩,
       (Bool.and_eq_true _ _).mpr ⟨decide_eq_true hl,List.all_eq_true.mpr
         (fun _ hy => List.contains_iff_mem.mpr (hsub hy))⟩⟩
   rw [ht] at hm
   contradiction
+
+theorem components_absorb {n} (G : Graph n) {c a : List (Fin n)}
+    (hc : c ∈ components G) (ha : a.Sublist (List.finRange n))
+    (haa : connected G a = true) (x : Fin n) (hxc : x ∈ c) (hxa : x ∈ a) :
+    a ⊆ c := induced_absorb G _ (List.nodup_finRange n) hc ha haa x hxc hxa
+
 end GDW
 
 namespace GDW
@@ -224,7 +234,7 @@ theorem eq_of_sublist_ext {α : Type} [DecidableEq α] {U a b : List α}
   apply Bool.eq_iff_iff.mpr
   simpa only [List.contains_iff_mem] using hab x
 
-private theorem max_by_length {α : Type} (l : List (List α)) (hl : l ≠ []) :
+theorem max_by_length {α : Type} (l : List (List α)) (hl : l ≠ []) :
     ∃ c ∈ l, ∀ b ∈ l, b.length ≤ c.length := by
   induction l with
   | nil => contradiction
@@ -241,19 +251,18 @@ private theorem max_by_length {α : Type} (l : List (List α)) (hl : l ≠ []) :
         | inl h => subst b; omega
         | inr h => have := hcmax b h; omega
 
-theorem components_spec {n} (G : Graph n) (c : List (Fin n)) (hc : c ∈ components G) :
-    c.Sublist (List.finRange n) ∧ connected G c = true := by
-  unfold components at hc
+theorem induced_spec {n} (G : Graph n) (U : List (Fin n)) (c : List (Fin n)) (hc : c ∈ inducedComponents G U) :
+    c.Sublist U ∧ connected G c = true := by
+  unfold inducedComponents at hc
   obtain ⟨h,hc'⟩ := List.mem_filter.mp (List.mem_filter.mp hc).1
   exact ⟨(mem_subsets_iff _ _).mp h,hc'⟩
 
-theorem component_cover {n} (G : Graph n) (x : Fin n) :
-    ∃ c ∈ components G, x ∈ c := by
-  let U := List.finRange n
+theorem induced_cover {n} (G : Graph n) (U : List (Fin n)) (x : Fin n) (hx : x ∈ U) :
+    ∃ c ∈ inducedComponents G U, x ∈ c := by
   let L := (subsets U).filter fun s => connected G s && s.contains x
   have hsingle : [x] ∈ L := by
     apply List.mem_filter.mpr
-    refine ⟨(mem_subsets_iff _ _).mpr (List.singleton_sublist.mpr (by simp [U])),?_⟩
+    refine ⟨(mem_subsets_iff _ _).mpr (List.singleton_sublist.mpr hx),?_⟩
     simp [connected,subsets]
   obtain ⟨c,hc,hmax⟩ := max_by_length L (List.ne_nil_of_mem hsingle)
   have ⟨hs,h⟩ := List.mem_filter.mp hc
@@ -268,6 +277,13 @@ theorem component_cover {n} (G : Graph n) (x : Fin n) :
   have hb' : b ∈ L := List.mem_filter.mpr ⟨hb,(Bool.and_eq_true _ _).mpr ⟨hbconn,hh.2 x h.2⟩⟩
   have := hmax b hb'
   omega
+
+theorem components_spec {n} (G : Graph n) (c : List (Fin n)) (hc : c ∈ components G) :
+    c.Sublist (List.finRange n) ∧ connected G c = true :=
+  induced_spec G _ c hc
+
+theorem component_cover {n} (G : Graph n) (x : Fin n) :
+    ∃ c ∈ components G, x ∈ c := induced_cover G _ x (by simp)
 
 theorem components_unique {n} (G : Graph n) {c b : List (Fin n)} (x : Fin n)
     (hc : c ∈ components G) (hb : b ∈ components G) (hx : x ∈ c) (hy : x ∈ b) :
@@ -332,4 +348,115 @@ theorem connected_of_branches {n} (G : Graph n) (S : List (Fin n))
   have := hs.length_le_of_subset hs'
   omega
 
+end GDW
+
+namespace GDW
+theorem induced_unique {n} (G : Graph n) (U : List (Fin n)) (hu : U.Nodup)
+    {a b : List (Fin n)} (x : Fin n) (ha : a ∈ inducedComponents G U)
+    (hb : b ∈ inducedComponents G U) (hxa : x ∈ a) (hxb : x ∈ b) : a = b := by
+  obtain ⟨ha₀,ha₁⟩ := induced_spec G U a ha
+  obtain ⟨hb₀,hb₁⟩ := induced_spec G U b hb
+  exact eq_of_sublist_ext hu ha₀ hb₀ (fun _ =>
+    ⟨fun h => induced_absorb G U hu hb ha₀ ha₁ x hxb hxa h,
+      fun h => induced_absorb G U hu ha hb₀ hb₁ x hxa hxb h⟩)
+
+theorem sublist_of_subset_canonical {α : Type} [DecidableEq α] {U a b : List α}
+    (hu : U.Nodup) (ha : a.Sublist U) (hb : b.Sublist U) (h : a ⊆ b) : a.Sublist b := by
+  have ht := ha.filter b.contains
+  rw [canonical_sublist hb hu] at ht
+  rwa [List.filter_eq_self.mpr fun x hx => List.contains_iff_mem.mpr (h hx)] at ht
+
+theorem induced_localize {n} (G : Graph n) (U a : List (Fin n)) (hu : U.Nodup)
+    (ha : a.Sublist U) (hconn : connected G a = true) :
+    ∃ b : List (Fin n), b ∈ inducedComponents G U ∧ a.Sublist b ∧
+      ∀ c ∈ inducedComponents G U, a ⊆ c → c = b := by
+  obtain ⟨x,hx⟩ := List.exists_mem_of_ne_nil a ((connected_cut G a).mp hconn).1
+  obtain ⟨b,hb,hxb⟩ := induced_cover G U x (ha.subset hx)
+  refine ⟨b,hb,sublist_of_subset_canonical hu ha (induced_spec G U b hb).1
+    (induced_absorb G U hu hb ha hconn x hxb hx),?_⟩
+  intro c hc hac
+  exact induced_unique G U hu x hc hb (hac hx) hxb
+end GDW
+
+namespace GDW
+theorem pair_connected {n} (G : Graph n) (x y : Fin n) (he : G.edge x y = true) :
+    connected G [x,y] = true := by
+  have hxy : x ≠ y := by
+    intro h
+    subst y
+    rw [G.loopless] at he
+    contradiction
+  have hyx := (G.symm y x).trans he
+  simp [connected,subsets,he,hyx,hxy,Ne.symm hxy]
+
+theorem induced_edge_closed {n} (G : Graph n) (U : List (Fin n)) (hu : U.Nodup)
+    {b : List (Fin n)} (hb : b ∈ inducedComponents G U)
+    (x y : Fin n) (hx : x ∈ b) (hy : y ∈ U) (he : G.edge x y = true) :
+    y ∈ b := by
+  have hx' := (induced_spec G U b hb).1.subset hx
+  let a := U.filter (fun v => v == x || v == y)
+  have ha : a = [x,y] ∨ a = [y,x] := by
+    have hp : a.Perm [x,y] := by
+      apply (List.perm_ext_iff_of_nodup (hu.filter _) _).mpr
+      · intro v
+        simp only [ List.mem_filter,Bool.or_eq_true,beq_iff_eq,List.mem_cons,List.not_mem_nil,or_false]
+        exact ⟨And.right,fun h => ⟨h.elim (fun e => e.symm ▸ hx') (fun e => e.symm ▸ hy),h⟩⟩
+      · have hne : x ≠ y := by
+          intro h
+          subst y
+          rw [G.loopless] at he
+          contradiction
+        simp [hne]
+    have hlen := hp.length_eq
+    have hhead (s : Fin n) (ss : List (Fin n)) (hs : a = s::ss) :
+        s = x ∨ s = y := by
+      have hh := hp.mem_iff.mp (show s ∈ a from hs.symm ▸ List.mem_cons_self)
+      simpa using hh
+    cases ha : a with
+    | nil => simp [ha] at hlen
+    | cons p ps =>
+      cases hp' : ps with
+      | nil => simp [ha,hp'] at hlen
+      | cons q qs =>
+        have ht : qs = [] := List.length_eq_zero_iff.mp (by rw [ha,hp'] at hlen; simp only [List.length_cons,List.length_nil] at hlen; omega)
+        subst qs
+        have hp'' : [p,q].Perm [x,y] := by simpa [ha,hp'] using hp
+        have pn := hhead p [q] (by rw [ha,hp'])
+        have qn := hp''.mem_iff.mp (show q ∈ [p,q] by simp)
+        simp only [List.mem_cons,List.not_mem_nil,or_false] at qn
+        have hn : p ≠ q := by
+          have h := hu.filter (fun v => v == x || v == y)
+          change a.Nodup at h
+          simpa [ha,hp'] using h
+        rcases pn with rfl | rfl <;> rcases qn with rfl | rfl <;> simp_all
+  have hc : connected G a = true := ha.elim (fun h => h.symm ▸ pair_connected G x y he)
+    (fun h => h.symm ▸ pair_connected G y x ((G.symm y x).trans he))
+  exact induced_absorb G U hu hb List.filter_sublist hc x hx
+    (by simp [hx']) (by simp [hy])
+
+end GDW
+
+namespace GDW
+theorem component_touches_deleted_root {n} (G : Graph n) (S : List (Fin n)) (r : Fin n)
+    (hd : S.Nodup) (hS : connected G S = true) (hr : r ∈ S)
+    (b : List (Fin n)) (hb : b ∈ inducedComponents G (S.filter (· != r))) :
+    ∃ v ∈ b, G.edge r v = true := by
+  let U := S.filter (· != r)
+  obtain ⟨hsub,hconn⟩ := induced_spec G U b hb
+  obtain ⟨v,hv⟩ := List.exists_mem_of_ne_nil b ((connected_cut G b).mp hconn).1
+  have hvs := (List.mem_filter.mp (hsub.subset hv)).1
+  have hnot : b.contains r = false := by
+    apply Bool.eq_false_iff.mpr
+    intro h
+    have he := (List.mem_filter.mp (hsub.subset (List.contains_iff_mem.mp h))).2
+    simp at he
+  obtain ⟨x,hx,y,hy,hxb,hyb,hxy⟩ :=
+    connected_filter_cut G S hS b.contains v r hvs hr (List.contains_iff_mem.mpr hv) hnot
+  have hy' : y = r := by
+    apply Classical.byContradiction
+    intro he
+    have hyU : y ∈ U := List.mem_filter.mpr ⟨hy,bne_iff_ne.mpr he⟩
+    have hyb' := induced_edge_closed G U (hd.filter _) hb x y (List.contains_iff_mem.mp hxb) hyU hxy
+    exact Bool.noConfusion (hyb.symm.trans (List.contains_iff_mem.mpr hyb'))
+  exact ⟨x,List.contains_iff_mem.mp hxb,(G.symm r x).trans (hy' ▸ hxy)⟩
 end GDW
