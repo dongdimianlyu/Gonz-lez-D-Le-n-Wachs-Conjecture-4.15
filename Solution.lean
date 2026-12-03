@@ -6,6 +6,7 @@ public import WeightedEnumeration
 public import LabelOrders
 public import Averaging
 public import GraphForests
+public import ForestReachability
 public import FaceSum
 public import TubingStructure
 public import SignedSum

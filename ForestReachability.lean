@@ -1,0 +1,247 @@
+module
+public import GraphForests
+public import InducedConnectivity
+@[expose] public section
+namespace GDW
+
+theorem repeat_step {α : Type} (p : α → α) (i : Nat) (v : α) :
+    Nat.repeat p (i+1) v = p (Nat.repeat p i v) := by
+  rfl
+
+theorem repeat_add {α : Type} (p : α → α) (i j : Nat) (v : α) :
+    Nat.repeat p (i+j) v = Nat.repeat p i (Nat.repeat p j v) := by
+  induction i with
+  | zero => rw [Nat.zero_add]; rfl
+  | succ i ih =>
+    rw [show i+1+j = (i+j)+1 by omega, repeat_step, repeat_step,ih]
+
+theorem repeat_fixed {α : Type} (p : α → α) (v : α) (h : p v = v) (i : Nat) :
+    Nat.repeat p i v = v := by
+  induction i with
+  | zero => rfl
+  | succ i ih => rw [repeat_step,ih,h]
+
+def Stabilized {α : Type} (p : α → α) (n : Nat) :=
+  ∀ v, p (Nat.repeat p n v) = Nat.repeat p n v
+
+theorem repeat_saturated {α : Type} (p : α → α) (n : Nat) (h : Stabilized p n)
+    (i : Nat) (hi : n ≤ i) (v : α) : Nat.repeat p i v = Nat.repeat p n v := by
+  rw [show i = (i-n)+n by omega,repeat_add,repeat_fixed _ _ (h v)]
+
+theorem descendant_iff_reaches {n} {p : Parents n} (h : Stabilized p n) (u v : Fin n) :
+    descendant p u v = true ↔ ∃ i, Nat.repeat p i v = u := by
+  simp only [descendant,List.any_eq_true,List.mem_range,beq_iff_eq]
+  constructor
+  · rintro ⟨i,_,hh⟩
+    exact ⟨i,hh⟩
+  · rintro ⟨i,hi⟩
+    by_cases hn : i ≤ n
+    · exact ⟨i,by omega,hi⟩
+    · exact ⟨n,by omega,(repeat_saturated p n h i (by omega) v).symm.trans hi⟩
+
+def Reaches {α : Type} (p : α → α) (u v : α) :=
+  ∃ i, Nat.repeat p i v = u
+
+theorem reaches_refl {α : Type} (p : α → α) (v : α) : Reaches p v v := ⟨0,rfl⟩
+
+theorem reaches_trans {α : Type} (p : α → α) {u v w : α} :
+    Reaches p u v → Reaches p v w → Reaches p u w := by
+  rintro ⟨i,hi⟩ ⟨j,hj⟩
+  exact ⟨i+j, by rw [repeat_add,hj,hi]⟩
+
+theorem reaches_chain {α : Type} (p : α → α) {u v w : α} :
+    Reaches p u w → Reaches p v w → Reaches p u v ∨ Reaches p v u := by
+  rintro ⟨i,hi⟩ ⟨j,hj⟩
+  by_cases he : j ≤ i
+  · left
+    refine ⟨i-j,?_⟩
+    rw [← hj,← repeat_add,show i-j+j = i by omega,hi]
+  · right
+    refine ⟨j-i,?_⟩
+    rw [← hi,← repeat_add,show j-i+i = j by omega,hj]
+
+private theorem periodic_iter {α : Type} (p : α → α) (u : α) (d : Nat)
+    (hh : Nat.repeat p d u = u) (m : Nat) : Nat.repeat p (m*d) u = u := by
+  induction m with
+  | zero => rw [Nat.zero_mul]; rfl
+  | succ m ih => rw [Nat.succ_mul,repeat_add,hh,ih]
+
+theorem stabilized_antisymm {α : Type} (p : α → α) (n : Nat) (h : Stabilized p n)
+    {u v : α} : Reaches p u v → Reaches p v u → u = v := by
+  rintro ⟨i,hi⟩ ⟨j,hj⟩
+  by_cases hz : i+j = 0
+  · have he : i = 0 := by omega
+    subst i
+    exact hi.symm
+  have hu : Nat.repeat p ((n+1)*(i+j)) u = u := periodic_iter p u (i+j)
+    (by rw [repeat_add,hj,hi]) (n+1)
+  have hn : n ≤ (n+1)*(i+j) := by
+    have := Nat.mul_le_mul_left (n+1) (show 1 ≤ i+j by omega)
+    omega
+  have hfix : p u = u := by
+    rw [repeat_saturated p n h _ hn] at hu
+    rw [← hu]
+    exact h u
+  rw [repeat_fixed _ _ hfix] at hj
+  exact hj
+
+theorem weak_stabilized {n} (G : Graph n) (p : Parents n) (h : weak G p = true) :
+    Stabilized p n := by
+  intro v
+  have hh := List.all_eq_true.mp ((Bool.and_eq_true _ _).mp h).2 v (by simp)
+  exact beq_iff_eq.mp ((Bool.and_eq_true _ _).mp hh).1
+
+end GDW
+
+namespace GDW
+theorem reaches_through_child {α : Type} (p : α → α)
+    {u v : α} (hr : Reaches p u v) (hne : u ≠ v) :
+    ∃ c, c ≠ u ∧ p c = u ∧ Reaches p c v := by
+  obtain ⟨i,hi⟩ := hr
+  induction i with
+  | zero => exact False.elim (hne hi.symm)
+  | succ i ih =>
+    let c := Nat.repeat p i v
+    by_cases hc : c = u
+    · exact ih hc
+    · exact ⟨c,hc,hi,⟨i,rfl⟩⟩
+
+theorem unique_child_branch {α : Type} (p : α → α) (n : Nat) (h : Stabilized p n)
+    (u : α) {a b v : α} (ha : a ≠ u) (hb : b ≠ u)
+    (pa : p a = u) (pb : p b = u) (va : Reaches p a v) (vb : Reaches p b v) :
+    a = b := by
+  have forward (c d : α) (cn : c ≠ u) (pc : p c = u) (pd : p d = u)
+      (hcd : Reaches p c d) : c = d := by
+    obtain ⟨k,hk⟩ := hcd
+    cases k with
+    | zero => exact hk.symm
+    | succ k =>
+      rw [repeat_add] at hk
+      change Nat.repeat p k (p d) = c at hk
+      rw [pd] at hk
+      exact False.elim (cn (stabilized_antisymm p n h ⟨k,hk⟩ ⟨1,pc⟩))
+  rcases reaches_chain p va vb with h₁ | h₂
+  · exact forward a b ha pa pb h₁
+  · exact (forward b a hb pb pa h₂).symm
+
+end GDW
+
+namespace GDW
+def subtree {n} (p : Parents n) (v : Fin n) :=
+  (List.finRange n).filter (descendant p v)
+
+theorem mem_subtree {n} (p : Parents n) (h : Stabilized p n) (u v : Fin n) :
+    v ∈ subtree p u ↔ Reaches p u v := by
+  simp only [subtree,List.mem_filter,List.mem_finRange,true_and]
+  exact descendant_iff_reaches h u v
+
+private theorem child_subtree_smaller {n} (p : Parents n) (h : Stabilized p n)
+    (v c : Fin n) (hn : c ≠ v) (hp : p c = v) :
+    subtree p c ⊆ subtree p v ∧ (subtree p c).length < (subtree p v).length := by
+  have hs : subtree p c ⊆ subtree p v := by
+    intro x hx
+    exact (mem_subtree p h v x).mpr (reaches_trans p ⟨1,hp⟩ ((mem_subtree p h c x).mp hx))
+  have hv : v ∉ subtree p c := fun hvc => hn (stabilized_antisymm p n h
+    ((mem_subtree p h c v).mp hvc) ⟨1,hp⟩)
+  have hnd : (subtree p c).Nodup := (List.nodup_finRange n).filter _
+  have hn' := List.nodup_cons.mpr ⟨hv,hnd⟩
+  have hl := hn'.length_le_of_subset (l₂ := subtree p v) (by
+    intro y hy
+    exact (List.mem_cons.mp hy).elim
+      (fun he => he.symm ▸ (mem_subtree p h v v).mpr (reaches_refl p v)) (fun hy => hs hy))
+  simp only [List.length_cons] at hl
+  exact ⟨hs,by omega⟩
+
+/-- The edge-to-branch condition on the parent map implies that every
+descendant set is connected. This supplies the invariant needed for the
+weak-tree interpretation of the executable forest definition. -/
+theorem weak_subtree_connected {n} (G : Graph n) (p : Parents n) (hweak : weak G p = true)
+    (v : Fin n) : connected G (subtree p v) = true := by
+  have h := weak_stabilized G p hweak
+  suffices h' : ∀ k (v : Fin n), (subtree p v).length = k → connected G (subtree p v) = true from
+    h' _ v rfl
+  intro k
+  induction k using Nat.strongRecOn with
+  | ind k ih =>
+    intro v hv
+    let children := (List.finRange n).filter fun c => c != v && p c == v
+    let branches := children.map (subtree p)
+    exact connected_of_branches G _ v ((mem_subtree p h v v).mpr (reaches_refl p v)) branches
+      ((List.nodup_finRange n).filter _) (by
+        intro a ha
+        by_cases hn : a = v
+        · exact .inl hn
+        · obtain ⟨c,hc,hpc,hca⟩ := reaches_through_child p ((mem_subtree p h v a).mp ha) (Ne.symm hn)
+          have hmem : c ∈ children := List.mem_filter.mpr ⟨by simp,by simp [hc,hpc]⟩
+          exact .inr ⟨_,List.mem_map.mpr ⟨c,hmem,rfl⟩,(mem_subtree p h c a).mpr hca⟩)
+      (by
+        intro b hb
+        obtain ⟨c,hc,rfl⟩ := List.mem_map.mp hb
+        have hchild := (List.mem_filter.mp hc).2
+        simp only [Bool.and_eq_true,bne_iff_ne,beq_iff_eq] at hchild
+        obtain ⟨hn,hpc⟩ := hchild
+        obtain ⟨hs,hl⟩ := child_subtree_smaller p h v c hn hpc
+        refine ⟨ih _ (hv ▸ hl) c rfl,hs,?_⟩
+        have hh := (List.all_eq_true.mp ((Bool.and_eq_true _ _).mp hweak).2 c (by simp))
+        have he := ((Bool.and_eq_true _ _).mp hh).2
+        simp only [hpc] at he
+        have ha : ((List.finRange n).any (fun x => descendant p c x && G.edge v x)) = true := by
+          simpa only [beq_iff_eq, hpc, Bool.or_eq_true] using
+            ((Bool.or_eq_true _ _).mp he).resolve_left (fun hh => hn (beq_iff_eq.mp hh).symm)
+        obtain ⟨x,hx,hx'⟩ := List.any_eq_true.mp ha
+        have hxx := (Bool.and_eq_true _ _).mp hx'
+        exact ⟨x,List.mem_filter.mpr ⟨hx,hxx.1⟩,hxx.2⟩)
+end GDW
+
+namespace GDW
+/-- For an ordinary forest a child subtree is exactly a component of
+its parent's descendant set with the parent deleted. -/
+theorem ordinary_child_component {n} (G : Graph n) (p : Parents n) (hw : weak G p = true)
+    (ho : ordinary G p = true) (v c : Fin n) (hn : c ≠ v) (hc : p c = v) :
+    subtree p c ∈ inducedComponents G ((subtree p v).filter (· != v)) := by
+  have h := weak_stabilized G p hw
+  let U := (subtree p v).filter (· != v)
+  let C := subtree p c
+  have hU : U.Sublist (List.finRange n) := List.filter_sublist.trans List.filter_sublist
+  have hUd : U.Nodup := hU.nodup (List.nodup_finRange n)
+  have hC : C.Sublist U := by
+    apply sublist_of_subset_canonical (List.nodup_finRange n) List.filter_sublist hU
+    intro x hx
+    have hv := (child_subtree_smaller p h v c hn hc).1 hx
+    have hxv : x ≠ v := by
+      intro he
+      subst x
+      exact hn (stabilized_antisymm p n h ((mem_subtree p h c v).mp hx) ⟨1,hc⟩)
+    exact List.mem_filter.mpr ⟨hv,bne_iff_ne.mpr hxv⟩
+  obtain ⟨b,hb,hs,_⟩ := induced_localize G U C hUd hC (weak_subtree_connected G p hw c)
+  have hbSpec := induced_spec G U b hb
+  have hcm : c ∈ C := (mem_subtree p h c c).mpr (reaches_refl p c)
+  have no_cross (x y : Fin n) (hx : x ∈ C) (hy : y ∈ U) (hyn : y ∉ C) :
+      G.edge x y = false := by
+    cases he : G.edge x y
+    · rfl
+    · have hy' := List.mem_filter.mp hy
+      obtain ⟨d,hd,hpd,hdy⟩ := reaches_through_child p ((mem_subtree p h v y).mp hy'.1)
+        (fun e => (bne_iff_ne.mp hy'.2) e.symm)
+      have hdn : d ≠ c := fun e => hyn ((mem_subtree p h c y).mpr (e ▸ hdy))
+      have hxo := (mem_subtree p h c x).mp hx
+      have hrel := List.all_eq_true.mp (List.all_eq_true.mp ho x (by simp)) y (by simp)
+      simp only [he,Bool.not_true,Bool.false_or,Bool.or_eq_true] at hrel
+      rcases hrel with hxy | hyx
+      · have hcy := reaches_trans p hxo ((mem_subtree p h x y).mp (List.mem_filter.mpr ⟨by simp,hxy⟩))
+        exact False.elim (hdn (unique_child_branch p n h v hd hn hpd hc hdy hcy))
+      · have hdx := reaches_trans p hdy ((mem_subtree p h y x).mp (List.mem_filter.mpr ⟨by simp,hyx⟩))
+        exact False.elim (hdn (unique_child_branch p n h v hd hn hpd hc hdx hxo))
+  have hbc : b ⊆ C := by
+    intro x hx
+    apply List.contains_iff_mem.mp
+    apply connected_stays_on_side G b hbSpec.2 C.contains (hs.subset hcm) hx
+      (List.contains_iff_mem.mpr hcm)
+    intro a ha y hy hpa hpy
+    exact no_cross a y (List.contains_iff_mem.mp hpa) (hbSpec.1.subset hy)
+      (fun hh => Bool.noConfusion (hpy.symm.trans (List.contains_iff_mem.mpr hh)))
+  have he : b = C := eq_of_sublist_ext hUd hbSpec.1 hC
+    (fun _ => ⟨fun hx => hbc hx,fun hx => hs.subset hx⟩)
+  change C ∈ inducedComponents G U
+  rwa [← he]
+end GDW

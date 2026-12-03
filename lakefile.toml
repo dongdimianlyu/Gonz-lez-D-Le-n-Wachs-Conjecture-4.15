@@ -4,4 +4,4 @@ defaultTargets = ["GDW"]
 
 [[lean_lib]]
 name = "GDW"
-roots = ["DescentCoefficients", "Definitions", "MarkedForest", "Toggle", "ParentEnumeration", "GraphForests", "ParentCounts", "Averaging", "LabelOrders", "WeightedEnumeration", "WeightedInversion", "FaceSum", "RootRanks", "SignedSum", "TubingStructure", "InducedConnectivity", "PartitionUniqueness", "PartitionEnumeration", "Support", "Solution", "Challenge"]
+roots = ["DescentCoefficients", "Definitions", "MarkedForest", "Toggle", "ParentEnumeration", "ForestReachability", "GraphForests", "ParentCounts", "Averaging", "LabelOrders", "WeightedEnumeration", "WeightedInversion", "FaceSum", "RootRanks", "SignedSum", "TubingStructure", "InducedConnectivity", "PartitionUniqueness", "PartitionEnumeration", "Support", "Solution", "Challenge"]
