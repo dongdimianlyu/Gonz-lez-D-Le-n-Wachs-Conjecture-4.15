@@ -29,3 +29,40 @@ The pinned Lean build checked the empty graph at every coefficient index. An exp
 Lean and Python independently agreed on the difference coefficients of all 76 labeled graphs of orders zero through four. The Python checker separately passed all 1,100 labeled graphs through order five and all 156 six-vertex isomorphism classes.
 
 A second targeted export passed the same independent kernels for GDW.from_both_enumerations, GDW.extra_count_by_order, GDW.allExtra_unimodal, GDW.of_dimension_bijection, GDW.one_top_recurrence and GDW.identify_mobius. The replay reported propext, Classical.choice and Quot.sound. The expanded executable checks compare each forest identity separately on all 76 graphs. Comparator again failed to export the unconditional declaration.
+
+## Checked graph structure
+
+PartitionEnumeration.lean verifies that listed bond partitions cover every
+vertex exactly once, that each block lies in a unique component, and that
+the minimum-block elements in the Möbius coefficient have precisely the
+component blocks. ParentEnumeration.lean verifies that every parent
+function occurs exactly once. InducedConnectivity.lean verifies the cut
+criterion and the component decomposition of an arbitrary induced set.
+TubingStructure.lean proves that a compatible family of proper tubes
+leaves some vertex uncovered and that deleting any such root localizes
+each tube inside a unique remaining component.
+
+The remaining weighted-poset proof can work within each upper interval.
+On each upper block, equip the lower blocks with weak trees. Their total
+descent count gives their total weight. The upper weight minus this
+total fixes the rank, starting from zero, of the marked root among the
+lower roots of that upper block. Whenever an upper block has more than
+one vertex, the neighbor toggle there pairs the forests in the interval,
+preserving the upper weight and reversing the sign. The remaining
+formalization must implement this bijection and its finite sum,
+including the case where the lower forest has one tree on an upper
+block.
+
+For the tubing correspondence, refine each connected ambient set by
+taking its largest uncovered vertex in the given label order.
+Recursively split at that vertex into induced components, restricting
+the proper tubes in each component. Retain the tree edges whose child
+sets are original tubes. If a child edge is omitted, the child's root
+was also available when its parent was chosen, so that edge descends.
+Conversely, removing any subset of a search tree's descending edges
+from the list of child tubes produces a tubing. Along the omitted edges
+the root is larger than every other vertex in its contracted block, so
+the largest-uncovered-vertex procedure reconstructs the search tree.
+The remaining formalization must implement the mutually inverse
+constructions and show that the number of omitted edges is the face
+dimension.
