@@ -149,3 +149,45 @@ theorem connected_union {n} (G : Graph n) (U a b : List (Fin n))
   have := hsnd.length_le_of_subset hsub
   omega
 end GDW
+
+namespace GDW
+theorem maximal_connected_contains {n} (G : Graph n) {U c a : List (Fin n)}
+    (hu : U.Nodup) (hc : c.Sublist U) (ha : a.Sublist U)
+    (hcc : connected G c = true) (haa : connected G a = true)
+    (hmax : ∀ s, s.Sublist U → connected G s = true → c ⊆ s → s.length ≤ c.length)
+    (x : Fin n) (hxc : x ∈ c) (hxa : x ∈ a) : a ⊆ c := by
+  let s := U.filter fun y => c.contains y || a.contains y
+  have hs : connected G s = true := connected_union G U c a hcc haa hu hc.subset ha.subset x hxc hxa
+  have hcs : c ⊆ s := fun {_} h => List.mem_filter.mpr
+    ⟨hc.subset h, by rw [List.contains_iff_mem.mpr h]; rfl⟩
+  have hs' : s.Sublist U := List.filter_sublist
+  have hl := hmax s hs' hs hcs
+  have h : c.Sublist s := by
+    have hf := hc.filter (fun y => c.contains y || a.contains y)
+    rwa [List.filter_eq_self.mpr (fun _ hy => by rw [List.contains_iff_mem.mpr hy]; rfl)] at hf
+  have he : c = s := h.eq_of_length (by have := h.length_le; omega)
+  intro y hy
+  rw [he]
+  exact List.mem_filter.mpr
+    ⟨ha.subset hy, by simp only [List.contains_iff_mem.mpr hy,Bool.or_true]⟩
+
+theorem components_absorb {n} (G : Graph n) {c a : List (Fin n)}
+    (hc : c ∈ components G) (ha : a.Sublist (List.finRange n))
+    (haa : connected G a = true) (x : Fin n) (hxc : x ∈ c) (hxa : x ∈ a) :
+    a ⊆ c := by
+  unfold components at hc
+  obtain ⟨hc,hm⟩ := List.mem_filter.mp hc
+  obtain ⟨hc,hcc⟩ := List.mem_filter.mp hc
+  apply maximal_connected_contains G (List.nodup_finRange n) ((mem_subsets_iff _ _).mp hc)
+    ha hcc haa _ x hxc hxa
+  intro s hs hconn hsub
+  apply Nat.le_of_not_gt
+  intro hl
+  have ht : ((subsets (List.finRange n)).filter (connected G)).any
+      (fun u => decide (c.length < u.length) && c.all u.contains) = true := List.any_eq_true.mpr
+    ⟨s,List.mem_filter.mpr ⟨(mem_subsets_iff _ _).mpr hs,hconn⟩,
+      (Bool.and_eq_true _ _).mpr ⟨decide_eq_true hl,List.all_eq_true.mpr
+        (fun _ hy => List.contains_iff_mem.mpr (hsub hy))⟩⟩
+  rw [ht] at hm
+  contradiction
+end GDW
