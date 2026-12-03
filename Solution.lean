@@ -2,6 +2,7 @@ module
 public import Definitions
 public import Support
 public import WeightedInversion
+public import WeightedEnumeration
 public import LabelOrders
 public import Averaging
 public import GraphForests

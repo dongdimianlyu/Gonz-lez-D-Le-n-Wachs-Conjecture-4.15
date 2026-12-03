@@ -161,7 +161,7 @@ theorem component_count_le_bond_blocks {n} (G : Graph n) {p : List (List (Fin n)
 end GDW
 
 namespace GDW
-private theorem exact_cover_perm {α : Type} [DecidableEq α] (a b : List α) (ha : a.Nodup)
+theorem exact_cover_perm {α : Type} [DecidableEq α] (a b : List α) (ha : a.Nodup)
     (hab : a ⊆ b) (hba : b ⊆ a) (hlen : a.length = b.length) : a.Perm b := by
   induction b generalizing a with
   | nil => cases a <;> simp_all
@@ -187,7 +187,7 @@ private theorem exact_cover_perm {α : Type} [DecidableEq α] (a b : List α) (h
       omega)
     exact hpa.trans (hp.cons x)
 
-private theorem equal_from_image_nodup {α β : Type} (f : α → β) (p : List α)
+theorem equal_from_image_nodup {α β : Type} (f : α → β) (p : List α)
     (hp : (p.map f).Nodup) (a b : α) (ha : a ∈ p) (hb : b ∈ p)
     (h : f a = f b) : a = b := by
   induction p with

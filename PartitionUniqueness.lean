@@ -168,7 +168,7 @@ private theorem anchors_sublist {α : Type} {s : List α} {p : List (List α)}
       rw [modify_anchors x q i (partition_nonempty_blocks hq)]
       exact (ih hq).cons (some x)
 
-private theorem perm_eq_of_unique_keys {α β : Type} (p q : List α) (f : α → β)
+theorem perm_eq_of_unique_keys {α β : Type} (p q : List α) (f : α → β)
     (hp : (p.map f).Nodup) (he : p.map f = q.map f) (h : p.Perm q) : p = q := by
   induction p generalizing q with
   | nil => exact h.nil_eq
@@ -198,4 +198,76 @@ theorem partitions_eq_of_perm {α : Type} [DecidableEq α] {s : List α} (hs : s
   have h₂ := anchors_sublist hq
   exact perm_eq_of_unique_keys p q List.getLast? (h₁.nodup hd)
     (eq_of_sublist_ext hd h₁ h₂ fun _ => (h.map List.getLast?).mem_iff) h
+end GDW
+
+namespace GDW
+private theorem reinsert_occurrence {α : Type} (x : α) (b : List α) (p : List (List α))
+    (hb : b ∈ p) : ∃ i, ∃ r : List (List α), i < p.length ∧ p.Perm (b::r) ∧
+      (p.modify i (x :: ·)).Perm ((x::b)::r) := by
+  induction p with
+  | nil => simp at hb
+  | cons c p ih =>
+    rcases List.mem_cons.mp hb with rfl | hb
+    · exact ⟨0,p,by simp,.refl _, .refl _⟩
+    · obtain ⟨i,r,hi,hp,hq⟩ := ih hb
+      refine ⟨i+1,c::r,by simpa using hi,(hp.cons c).trans (.swap _ _ _),?_⟩
+      change (c :: p.modify i (x :: ·)).Perm _
+      exact (hq.cons c).trans (.swap _ _ _)
+
+private theorem head_of_sublist {α : Type} {x : α} {s b : List α}
+    (hn : x ∉ s) (hb : b.Sublist (x::s)) (hx : x ∈ b) :
+    ∃ tail, b = x::tail ∧ tail.Sublist s := by
+  cases hb with
+  | cons a h => exact False.elim (hn (h.subset hx))
+  | cons_cons a h => exact ⟨_,rfl,h⟩
+
+private theorem sublist_of_not_head {α : Type} {x : α} {s b : List α}
+    (h : b.Sublist (x::s)) (hn : x ∉ b) : b.Sublist s := by
+  cases h with
+  | cons a h => exact h
+  | cons_cons a h => exact False.elim (hn (by simp))
+
+/-- Every partition into canonical blocks has a unique representative
+in the insertion enumeration, up to the original ordering of its blocks. -/
+theorem partitions_complete {α : Type} [DecidableEq α] (s : List α) (hs : s.Nodup)
+    (p : List (List α)) (hcover : p.flatten.Perm s)
+    (hsub : ∀ b ∈ p, b.Sublist s ∧ b ≠ []) :
+    ∃ q ∈ partitions s, q.Perm p := by
+  induction s generalizing p with
+  | nil =>
+    cases p with
+    | nil => exact ⟨[],by simp [partitions],.refl _⟩
+    | cons b bs =>
+      have hh := hcover.eq_nil
+      have hb := (hsub b (by simp)).2
+      simp at hh
+      exact False.elim (hb hh.1)
+  | cons x s ih =>
+    have ⟨hx,hs⟩ := List.nodup_cons.mp hs
+    obtain ⟨b,hb,hxb⟩ := List.mem_flatten.mp (hcover.mem_iff.mpr (List.mem_cons_self))
+    obtain ⟨tail,rfl,ht⟩ := head_of_sublist hx (hsub b hb).1 hxb
+    let r := p.erase (x::tail)
+    have hp : p.Perm ((x::tail)::r) := List.perm_cons_erase hb
+    have hc : (x::(tail ++ r.flatten)).Perm (x::s) := hp.flatten.symm.trans hcover
+    have hperm := hc.cons_inv
+    have hrt (c : List α) (hr : c ∈ r) : c.Sublist s ∧ c ≠ [] := by
+      have hn : x ∉ c := fun h => hx (hperm.mem_iff.mp (List.mem_append_right _
+        (List.mem_flatten.mpr ⟨c,hr,h⟩)))
+      obtain ⟨h₁,h₂⟩ := hsub c (List.erase_subset hr)
+      exact ⟨sublist_of_not_head h₁ hn,h₂⟩
+    by_cases hnil : tail = []
+    · subst tail
+      obtain ⟨q,hq,hqr⟩ := ih hs r hperm hrt
+      refine ⟨[x]::q, List.mem_flatMap.mpr ⟨q,hq,List.mem_cons_self⟩,?_⟩
+      exact (hqr.cons _).trans hp.symm
+    · have hf : (tail::r).flatten.Perm s := hperm
+      obtain ⟨q,hq,hqr⟩ := ih hs (tail::r) hf (by
+        intro c hc
+        exact (List.mem_cons.mp hc).elim (fun h => h.symm ▸ And.intro ht hnil) (hrt c))
+      obtain ⟨i,t,hi,hqt,hmod⟩ := reinsert_occurrence x tail q (hqr.mem_iff.mpr (List.mem_cons_self))
+      refine ⟨q.modify i (x :: ·), List.mem_flatMap.mpr ⟨q,hq,
+        List.mem_cons_of_mem _ (List.mem_map.mpr ⟨i,List.mem_range.mpr hi,rfl⟩)⟩,?_⟩
+      have htr := (hqt.symm.trans hqr).cons_inv
+      exact (hmod.trans (htr.cons _)).trans hp.symm
+
 end GDW
