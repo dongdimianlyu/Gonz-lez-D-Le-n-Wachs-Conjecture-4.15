@@ -143,7 +143,7 @@ theorem bond_partition_refinement {n} (G : Graph n) {p : List (List (Fin n))}
   have hf (b : List (Fin n)) (hb : b ∈ p) :
       f b ∈ components G ∧ b.Sublist (f b) := by
     have hc := Classical.choose_spec (bond_block_component G hp b hb)
-    simpa only [f,dif_pos hb] using And.intro hc.1 hc.2.1
+    simpa only [f,dite_eq_left hb] using And.intro hc.1 hc.2.1
   refine ⟨f,hf,?_⟩
   intro c hc
   have hconn := (components_spec G c hc).2
@@ -157,5 +157,76 @@ theorem component_count_le_bond_blocks {n} (G : Graph n) {p : List (List (Fin n)
     (components G).length ≤ p.length := by
   obtain ⟨f,_,h⟩ := bond_partition_refinement G hp
   simpa only [List.length_map] using (component_nodup G).length_le_of_subset h
+
+end GDW
+
+namespace GDW
+private theorem exact_cover_perm {α : Type} [DecidableEq α] (a b : List α) (ha : a.Nodup)
+    (hab : a ⊆ b) (hba : b ⊆ a) (hlen : a.length = b.length) : a.Perm b := by
+  induction b generalizing a with
+  | nil => cases a <;> simp_all
+  | cons x b ih =>
+    have hx : x ∈ a := hba (by simp)
+    have hnx : x ∉ b := by
+      intro hm
+      have h := ha.length_le_of_subset (l₂ := b) (by
+        intro y hy
+        exact (List.mem_cons.mp (hab hy)).elim (fun e => e.symm ▸ hm) id)
+      simp only [List.length_cons] at hlen
+      omega
+    have hpa := List.perm_cons_erase hx
+    have ht := (List.nodup_cons.mp (hpa.nodup ha)).2
+    have hp : (a.erase x).Perm b := ih _ ht (by
+      intro y hy
+      obtain ⟨hn,hy⟩ := ha.mem_erase_iff.mp hy
+      exact (List.mem_cons.mp (hab hy)).resolve_left hn) (by
+      intro y hy
+      exact ha.mem_erase_iff.mpr ⟨fun e => hnx (e ▸ hy),hba (List.mem_cons_of_mem _ hy)⟩) (by
+      have := hpa.length_eq
+      simp only [List.length_cons] at *
+      omega)
+    exact hpa.trans (hp.cons x)
+
+private theorem equal_from_image_nodup {α β : Type} (f : α → β) (p : List α)
+    (hp : (p.map f).Nodup) (a b : α) (ha : a ∈ p) (hb : b ∈ p)
+    (h : f a = f b) : a = b := by
+  induction p with
+  | nil => simp at ha
+  | cons c p ih =>
+    have ⟨hn,ht⟩ := List.nodup_cons.mp hp
+    rcases List.mem_cons.mp ha with rfl | ha
+    · rcases List.mem_cons.mp hb with rfl | hb
+      · rfl
+      · exact False.elim (hn (List.mem_map.mpr ⟨b,hb,h.symm⟩))
+    · rcases List.mem_cons.mp hb with hc | hb
+      · rw [hc] at h
+        exact False.elim (hn (List.mem_map.mpr ⟨a,ha,h⟩))
+      · exact ih ht ha hb
+
+/-- The minimum-block unweighted partitions in the definition of muCoeff
+are exactly the connected component blocks, up to enumeration order. -/
+theorem bond_partition_minimum {n} (G : Graph n) {p : List (List (Fin n))}
+    (hp : p ∈ (partitions (List.finRange n)).filter (fun p => p.all (connected G)))
+    (hmin : p.length = (components G).length) : p.Perm (components G) := by
+  obtain ⟨f,hf,hs⟩ := bond_partition_refinement G hp
+  have hm : (p.map f).Perm (components G) :=
+    (exact_cover_perm _ _ (component_nodup G) hs (by
+      intro x hx
+      obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx
+      exact (hf b hb).1) (by simpa using hmin.symm)).symm
+  have he (b : List (Fin n)) (hb : b ∈ p) : b = f b := by
+    apply eq_of_sublist_ext (List.nodup_finRange n) (partition_block_sublist (List.mem_filter.mp hp).1 b hb)
+      (components_spec G _ (hf b hb).1).1
+    intro x
+    refine ⟨fun hx => (hf b hb).2.subset hx,fun hx => ?_⟩
+    obtain ⟨a,ha,hxa⟩ := partition_covers (List.mem_filter.mp hp).1 x (by simp)
+    have hef := components_unique G x (hf a ha).1 (hf b hb).1 ((hf a ha).2.subset hxa) hx
+    have he := equal_from_image_nodup f p (hm.symm.nodup (component_nodup G)) a b ha hb hef
+    exact he ▸ hxa
+  have hmap : p.map f = p := by
+    calc
+      p.map f = p.map id := List.map_congr_left (fun b hb => (he b hb).symm)
+      _ = p := List.map_id p
+  rwa [hmap] at hm
 
 end GDW
