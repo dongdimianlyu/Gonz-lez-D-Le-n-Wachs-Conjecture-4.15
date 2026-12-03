@@ -482,3 +482,30 @@ theorem lower_reassembly {n} (G : Graph n) (p : WPartition n) (hp : p ∈ elemen
   exact ⟨h₂,hs.symm ▸ (hw b hb).1,by rw [hs,h₁.length_eq]; exact (hw b hb).2⟩
 
 end GDW
+
+namespace GDW
+/-- Two lower elements with the same local weighted partitions are equal. -/
+theorem lower_grouping_injective {n} (G : Graph n) (q r p : WPartition n)
+    (hq : q ∈ elements G) (hr : r ∈ elements G) (hp : p ∈ elements G)
+    (hq' : below q p = true) (hr' : below r p = true)
+    (localEq : ∀ b ∈ p, (lowerBlocks q b.1).Perm (lowerBlocks r b.1)) : q = r := by
+  have h : ∀ s : WPartition n, s ⊆ p →
+      (s.flatMap fun b => lowerBlocks q b.1).Perm (s.flatMap fun b => lowerBlocks r b.1) := by
+    intro s hs
+    induction s with
+    | nil => exact .refl _
+    | cons a l ih =>
+      simp only [List.flatMap_cons]
+      exact (localEq a (hs List.mem_cons_self)).append
+        (ih (fun _ hx => hs (List.mem_cons_of_mem _ hx)))
+  have hqr : q.Perm r :=
+    ((lower_grouping_perm G q p hq hp hq').symm.trans (h p (fun _ hx => hx))).trans
+      (lower_grouping_perm G r p hr hp hr')
+  obtain ⟨w,_,_,hw⟩ := canonical_weighted_partition G r (weighted_flatten_perm G r hr) (by
+    intro a ha
+    have h := weighted_block_sublist G hr a ha
+    have hm := (mem_elements_iff G r).mp hr
+    exact ⟨h.1,List.all_eq_true.mp (List.mem_filter.mp hm.1).2 _
+      (List.mem_map.mpr ⟨a,ha,rfl⟩),hm.2 a ha⟩)
+  exact (hw q hq hqr).trans (hw r hr (.refl _)).symm
+end GDW
