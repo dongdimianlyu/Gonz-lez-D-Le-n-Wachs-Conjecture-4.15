@@ -191,3 +191,91 @@ theorem components_absorb {n} (G : Graph n) {c a : List (Fin n)}
   rw [ht] at hm
   contradiction
 end GDW
+
+namespace GDW
+theorem canonical_sublist {α : Type} [DecidableEq α] {U a : List α}
+    (h : a.Sublist U) (hu : U.Nodup) : U.filter a.contains = a := by
+  induction h with
+  | slnil => rfl
+  | cons x h ih =>
+    rename_i l m
+    have ⟨hn,ht⟩ := List.nodup_cons.mp hu
+    have hx : l.contains x ≠ true := fun hh => hn (h.subset (List.contains_iff_mem.mp hh))
+    rw [List.filter_cons_of_neg hx, ih ht]
+  | cons_cons x h ih =>
+    rename_i l m
+    have ⟨hn,ht⟩ := List.nodup_cons.mp hu
+    rw [List.filter_cons_of_pos (by simp)]
+    congr 1
+    calc
+      m.filter (x::l).contains = m.filter l.contains := by
+        apply List.filter_congr
+        intro y hy
+        have hne : y ≠ x := fun e => hn (e ▸ hy)
+        simp only [List.contains_cons,beq_eq_false_iff_ne.mpr hne,Bool.false_or]
+      _ = l := ih ht
+
+theorem eq_of_sublist_ext {α : Type} [DecidableEq α] {U a b : List α}
+    (hu : U.Nodup) (ha : a.Sublist U) (hb : b.Sublist U)
+    (hab : ∀ x, x ∈ a ↔ x ∈ b) : a = b := by
+  rw [← canonical_sublist ha hu,← canonical_sublist hb hu]
+  apply List.filter_congr
+  intro x _
+  apply Bool.eq_iff_iff.mpr
+  simpa only [List.contains_iff_mem] using hab x
+
+private theorem max_by_length {α : Type} (l : List (List α)) (hl : l ≠ []) :
+    ∃ c ∈ l, ∀ b ∈ l, b.length ≤ c.length := by
+  induction l with
+  | nil => contradiction
+  | cons a l ih =>
+    by_cases h : l = []
+    · subst l
+      exact ⟨a,by simp, by simp⟩
+    · obtain ⟨c,hc,hcmax⟩ := ih h
+      by_cases hle : a.length ≤ c.length
+      · exact ⟨c,by simp [hc],by simpa using And.intro hle hcmax⟩
+      · refine ⟨a,by simp,?_⟩
+        intro b hb
+        cases List.mem_cons.mp hb with
+        | inl h => subst b; omega
+        | inr h => have := hcmax b h; omega
+
+theorem components_spec {n} (G : Graph n) (c : List (Fin n)) (hc : c ∈ components G) :
+    c.Sublist (List.finRange n) ∧ connected G c = true := by
+  unfold components at hc
+  obtain ⟨h,hc'⟩ := List.mem_filter.mp (List.mem_filter.mp hc).1
+  exact ⟨(mem_subsets_iff _ _).mp h,hc'⟩
+
+theorem component_cover {n} (G : Graph n) (x : Fin n) :
+    ∃ c ∈ components G, x ∈ c := by
+  let U := List.finRange n
+  let L := (subsets U).filter fun s => connected G s && s.contains x
+  have hsingle : [x] ∈ L := by
+    apply List.mem_filter.mpr
+    refine ⟨(mem_subsets_iff _ _).mpr (List.singleton_sublist.mpr (by simp [U])),?_⟩
+    simp [connected,subsets]
+  obtain ⟨c,hc,hmax⟩ := max_by_length L (List.ne_nil_of_mem hsingle)
+  have ⟨hs,h⟩ := List.mem_filter.mp hc
+  simp only [Bool.and_eq_true,List.contains_iff_mem] at h
+  refine ⟨c, List.mem_filter.mpr ⟨List.mem_filter.mpr ⟨hs,h.1⟩,?_⟩,h.2⟩
+  apply (Bool.not_eq_true' _).mpr
+  apply Bool.eq_false_iff.mpr
+  intro ht
+  obtain ⟨b,hb,hh⟩ := List.any_eq_true.mp ht
+  obtain ⟨hb,hbconn⟩ := List.mem_filter.mp hb
+  simp only [Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hh
+  have hb' : b ∈ L := List.mem_filter.mpr ⟨hb,(Bool.and_eq_true _ _).mpr ⟨hbconn,hh.2 x h.2⟩⟩
+  have := hmax b hb'
+  omega
+
+theorem components_unique {n} (G : Graph n) {c b : List (Fin n)} (x : Fin n)
+    (hc : c ∈ components G) (hb : b ∈ components G) (hx : x ∈ c) (hy : x ∈ b) :
+    c = b := by
+  have h₁ := components_spec G c hc
+  have h₂ := components_spec G b hb
+  exact eq_of_sublist_ext (List.nodup_finRange n) h₁.1 h₂.1 fun _ =>
+    ⟨fun h => components_absorb G hb h₁.1 h₁.2 x hy hx h,
+      fun h => components_absorb G hc h₂.1 h₂.2 x hx hy h⟩
+
+end GDW
