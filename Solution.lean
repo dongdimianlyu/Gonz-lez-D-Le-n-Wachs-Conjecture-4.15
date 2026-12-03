@@ -6,6 +6,9 @@ public import LabelOrders
 public import Averaging
 public import GraphForests
 public import FaceSum
+public import TubingStructure
+public import PartitionEnumeration
+public import ParentEnumeration
 public import Toggle
 public import MarkedForest
 /-! The unconditional GDW.conjecture415 proof is pending. -/

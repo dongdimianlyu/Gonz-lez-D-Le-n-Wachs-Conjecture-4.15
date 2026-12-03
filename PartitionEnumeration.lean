@@ -230,3 +230,26 @@ theorem bond_partition_minimum {n} (G : Graph n) {p : List (List (Fin n))}
   rwa [hmap] at hm
 
 end GDW
+
+namespace GDW
+theorem weighted_underlying_bond {n} (G : Graph n) (p : WPartition n)
+    (hp : p ∈ elements G) :
+    p.map Prod.fst ∈ (partitions (List.finRange n)).filter (fun p => p.all (connected G)) := by
+  obtain ⟨blocks,hblocks,hdecor⟩ := List.mem_flatMap.mp hp
+  have h : p.map Prod.fst = blocks := by
+    clear hblocks hp
+    induction blocks generalizing p with
+    | nil => simp at hdecor; subst p; rfl
+    | cons b bs ih =>
+      simp only [List.foldr_cons,List.mem_flatMap,List.mem_map] at hdecor
+      obtain ⟨_,_,tail,ht,rfl⟩ := hdecor
+      simp [ih tail ht]
+  rwa [h]
+
+theorem weighted_minimum_blocks {n} (G : Graph n) (p : WPartition n)
+    (hp : p ∈ elements G) (hmin : p.length = (components G).length) :
+    (p.map Prod.fst).Perm (components G) :=
+  bond_partition_minimum G (weighted_underlying_bond G p hp)
+    (by simpa only [List.length_map] using hmin)
+
+end GDW
