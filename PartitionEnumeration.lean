@@ -1,5 +1,5 @@
 module
-public import Definitions
+public import InducedConnectivity
 @[expose] public section
 namespace GDW
 
@@ -95,5 +95,67 @@ theorem partition_block_sublist {α : Type} {s : List α} {p : List (List α)}
 theorem partition_covers {α : Type} {s : List α} {p : List (List α)}
     (hp : p ∈ partitions s) (x : α) (hx : x ∈ s) : ∃ b ∈ p, x ∈ b :=
   List.mem_flatten.mp ((partition_flatten_perm hp).mem_iff.mpr hx)
+
+end GDW
+
+namespace GDW
+theorem bond_block_component {n} (G : Graph n) {p : List (List (Fin n))}
+    (hp : p ∈ (partitions (List.finRange n)).filter (fun p => p.all (connected G)))
+    (b : List (Fin n)) (hb : b ∈ p) :
+    ∃ c ∈ components G, b.Sublist c ∧
+      ∀ d ∈ components G, b ⊆ d → d = c := by
+  have ⟨h₁,h₂⟩ := List.mem_filter.mp hp
+  exact induced_localize G _ b (List.nodup_finRange n) (partition_block_sublist h₁ b hb)
+    (List.all_eq_true.mp h₂ b hb)
+
+theorem component_flatten_perm {n} (G : Graph n) :
+    (components G).flatten.Perm (List.finRange n) := by
+  have hnd : (components G).Nodup := by
+    unfold components
+    exact ((subset_nodup _ (List.nodup_finRange n)).filter _).filter _
+  have hf : (components G).flatten.Nodup := by
+    rw [List.Nodup,List.pairwise_flatten]
+    refine ⟨fun c hc => (components_spec G c hc).1.nodup (List.nodup_finRange n),?_⟩
+    apply hnd.imp_of_mem
+    intro a b ha hb hn x hx y hy he
+    subst y
+    exact hn (components_unique G x ha hb hx hy)
+  apply (List.perm_ext_iff_of_nodup hf (List.nodup_finRange n)).mpr
+  intro x
+  simp only [List.mem_finRange,iff_true,List.mem_flatten]
+  exact component_cover G x
+
+end GDW
+
+namespace GDW
+private theorem component_nodup {n} (G : Graph n) : (components G).Nodup := by
+  unfold components
+  exact ((subset_nodup _ (List.nodup_finRange n)).filter _).filter _
+
+theorem bond_partition_refinement {n} (G : Graph n) {p : List (List (Fin n))}
+    (hp : p ∈ (partitions (List.finRange n)).filter (fun p => p.all (connected G))) :
+    ∃ f : List (Fin n) → List (Fin n),
+      (∀ b ∈ p, f b ∈ components G ∧ b.Sublist (f b)) ∧
+      components G ⊆ p.map f := by
+  classical
+  let f (b : List (Fin n)) : List (Fin n) :=
+    if h : b ∈ p then Classical.choose (bond_block_component G hp b h) else []
+  have hf (b : List (Fin n)) (hb : b ∈ p) :
+      f b ∈ components G ∧ b.Sublist (f b) := by
+    have hc := Classical.choose_spec (bond_block_component G hp b hb)
+    simpa only [f,dif_pos hb] using And.intro hc.1 hc.2.1
+  refine ⟨f,hf,?_⟩
+  intro c hc
+  have hconn := (components_spec G c hc).2
+  obtain ⟨x,hx⟩ := List.exists_mem_of_ne_nil c ((connected_cut G c).mp hconn).1
+  obtain ⟨b,hb,hxb⟩ := partition_covers (List.mem_filter.mp hp).1 x (by simp)
+  refine List.mem_map.mpr ⟨b,hb,?_⟩
+  exact components_unique G x (hf b hb).1 hc ((hf b hb).2.subset hxb) hx
+
+theorem component_count_le_bond_blocks {n} (G : Graph n) {p : List (List (Fin n))}
+    (hp : p ∈ (partitions (List.finRange n)).filter (fun p => p.all (connected G))) :
+    (components G).length ≤ p.length := by
+  obtain ⟨f,_,h⟩ := bond_partition_refinement G hp
+  simpa only [List.length_map] using (component_nodup G).length_le_of_subset h
 
 end GDW
