@@ -7,6 +7,7 @@ public import LabelOrders
 public import Averaging
 public import GraphForests
 public import ForestReachability
+public import RootAttachment
 public import FaceSum
 public import TubingStructure
 public import TubingPlan
