@@ -393,3 +393,92 @@ theorem canonical_weighted_partition {n} (G : Graph n) (p : WPartition n)
     exact hn x hx x (he ▸ hx) rfl
   exact perm_eq_of_unique_keys r q Prod.fst hkeys heq hqr
 end GDW
+
+namespace GDW
+/-- Grouping a lower weighted partition by the upper blocks loses no
+information and introduces no duplicate weighted block. -/
+theorem lower_grouping_perm {n} (G : Graph n) (q p : WPartition n)
+    (hq : q ∈ elements G) (hp : p ∈ elements G) (h : below q p = true) :
+    (p.flatMap fun b => lowerBlocks q b.1).Perm q := by
+  have ndq := weighted_list_nodup G q hq
+  have hnd : (p.flatMap fun b => lowerBlocks q b.1).Nodup := by
+    apply List.pairwise_flatMap.mpr
+    refine ⟨fun b _ => ndq.filter _, (weighted_list_nodup G p hp).imp_of_mem ?_⟩
+    intro b c hb hc hn a ha a' ha' he
+    subst a'
+    obtain ⟨d,_,_,hd⟩ := below_assigns_lower_block G q p hq hp h a (List.mem_filter.mp ha).1
+    exact hn ((hd b hb ha).trans (hd c hc ha').symm)
+  apply (List.perm_ext_iff_of_nodup hnd ndq).mpr
+  intro a
+  constructor
+  · intro ha
+    obtain ⟨b,_,hb⟩ := List.mem_flatMap.mp ha
+    exact (List.mem_filter.mp hb).1
+  · intro ha
+    obtain ⟨b,hb,hb',_⟩ := below_assigns_lower_block G q p hq hp h a ha
+    exact List.mem_flatMap.mpr ⟨b,hb,hb'⟩
+
+private theorem nat_sum_perm {a b : List Nat} (h : a.Perm b) : a.sum = b.sum := by
+  induction h with
+  | nil => rfl
+  | cons x _ ih => simp [ih]
+  | swap x y l => simp only [List.sum_cons]; omega
+  | trans _ _ h h' => exact h.trans h'
+
+private theorem group_flatten_perm {α β : Type} (L : List (List α × β))
+    (f : List α × β → List (List α × β))
+    (h : ∀ b ∈ L, ((f b).map Prod.fst).flatten.Perm b.1) :
+    (((L.flatMap f).map Prod.fst).flatten).Perm (L.map Prod.fst).flatten := by
+  induction L with
+  | nil => rfl
+  | cons a L ih =>
+    simp only [List.flatMap_cons,List.map_append,List.flatten_append,List.map_cons,List.flatten_cons]
+    exact (h a (by simp)).append (ih (fun b hb => h b (List.mem_cons_of_mem _ hb)))
+
+/-- Any compatible collection of local decorated partitions reassembles
+into an element below the upper partition. The local list order may be arbitrary. -/
+theorem lower_reassembly {n} (G : Graph n) (p : WPartition n) (hp : p ∈ elements G)
+    (localParts : (List (Fin n) × Nat) → WPartition n)
+    (hcover : ∀ b ∈ p, ((localParts b).map Prod.fst).flatten.Perm b.1)
+    (hvalid : ∀ b ∈ p, ∀ a ∈ localParts b,
+      a.1.Sublist (List.finRange n) ∧ connected G a.1 = true ∧ a.2 < a.1.length)
+    (hw : ∀ b ∈ p, ((localParts b).map Prod.snd).sum ≤ b.2 ∧
+      b.2 < ((localParts b).map Prod.snd).sum + (localParts b).length) :
+    ∃ q ∈ elements G, below q p = true ∧ ∀ b ∈ p, (lowerBlocks q b.1).Perm (localParts b) := by
+  let r := p.flatMap localParts
+  have hc : (r.map Prod.fst).flatten.Perm (List.finRange n) :=
+    (group_flatten_perm p localParts hcover).trans (weighted_flatten_perm G p hp)
+  obtain ⟨q,hq,hqp,_⟩ := canonical_weighted_partition G r hc (by
+    intro a ha
+    obtain ⟨b,hb,ht⟩ := List.mem_flatMap.mp ha
+    exact hvalid b hb a ht)
+  have mem_local (b : List (Fin n) × Nat) (hb : b ∈ p) (a : List (Fin n) × Nat)
+      (ha : a ∈ localParts b) : a.1 ⊆ b.1 := by
+    intro x hx
+    exact (hcover b hb).mem_iff.mp (List.mem_flatten.mpr ⟨_,List.mem_map.mpr ⟨a,ha,rfl⟩,hx⟩)
+  have hh (b : List (Fin n) × Nat) (hb : b ∈ p) :
+      (lowerBlocks q b.1).Perm (localParts b) := by
+    have hn : r.Nodup := hqp.nodup (weighted_list_nodup G q hq)
+    have hn' := (List.pairwise_flatMap.mp hn).1 b hb
+    apply (List.perm_ext_iff_of_nodup ((weighted_list_nodup G q hq).filter _) hn').mpr
+    intro a
+    constructor
+    · intro ha
+      obtain ⟨ha,hsub⟩ := List.mem_filter.mp ha
+      obtain ⟨c,hc,ht⟩ := List.mem_flatMap.mp (hqp.mem_iff.mp ha)
+      obtain ⟨x,hx⟩ := List.exists_mem_of_ne_nil _ (weighted_block_sublist G hq a ha).2
+      have hxb := List.contains_iff_mem.mp (List.all_eq_true.mp hsub _ hx)
+      have he := only_block_of_vertex p ((weighted_flatten_perm G p hp).symm.nodup (List.nodup_finRange n))
+        hc hb x (mem_local c hc a ht hx) hxb
+      exact he ▸ ht
+    · intro ha
+      exact List.mem_filter.mpr ⟨hqp.mem_iff.mpr (List.mem_flatMap.mpr ⟨b,hb,ha⟩),
+        List.all_eq_true.mpr (fun _ hx => List.contains_iff_mem.mpr (mem_local b hb a ha hx))⟩
+  refine ⟨q,hq,(below_iff_local_cover G q p hq hp).mpr ?_,hh⟩
+  intro b hb
+  have h₁ := hh b hb
+  have h₂ := (h₁.map Prod.fst).flatten.trans (hcover b hb)
+  have hs := nat_sum_perm (h₁.map Prod.snd)
+  exact ⟨h₂,hs.symm ▸ (hw b hb).1,by rw [hs,h₁.length_eq]; exact (hw b hb).2⟩
+
+end GDW
